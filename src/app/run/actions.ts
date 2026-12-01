@@ -22,6 +22,16 @@ export async function startRun(formData: FormData) {
     throw new Error("Cash from home must be whole dollars");
   }
 
+  // Only one run at a time: if one is still going, go back to it instead
+  const [openRun] = await db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(eq(runs.status, "in-progress"))
+    .limit(1);
+  if (openRun) {
+    redirect(`/run/${openRun.id}`);
+  }
+
   // Today's date where Riley lives, not the server's (Vercel runs on UTC)
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 

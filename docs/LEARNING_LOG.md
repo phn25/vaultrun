@@ -485,3 +485,26 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Claude Code runs in the Ubuntu terminal (`claude`), right next to the code.
 - `init` wrote `PRODUCT.md` (who Riley is, where she uses the app, hard rules). It then invented its own color scheme from `PRODUCT.md` only, so it wasn't copying ours; it was compared side by side with the two finalists. `document` wrote `DESIGN.md` ("The Highway Sign": the rules of the chosen look). `critique` scored the home screen 20/40 and ranked fixes (run state on home, problem machines first, tap feedback).
 - *Interview:* "I used the Impeccable design skill with Claude Code to generate an alternative theme, compared three options on the real screen, recorded the winner as a design system, and got a heuristic review to plan the next fixes."
+
+---
+
+## 2026-11-30 · Sprint 3 Session 6: home fixes (one run at a time, Continue run)
+
+### Guard check (only one open run)
+- A guard check sits at the top of a function and stops bad cases before anything is saved.
+- `startRun` first asks the database for a run with status `in-progress` (`select ... where status = 'in-progress' limit 1`). If one exists, it `redirect`s to that run instead of inserting a new one.
+- Why: two open runs would split the cash in the bag across them, and the Finish count would be wrong.
+- Pressing Back or closing the tab never loses a run: it is already saved in the database and stays `in-progress` until Finish.
+- *Interview:* "Before inserting, the server action checks for an open run and redirects to it, so the app can never have two runs in progress."
+
+### Conditional button (Continue run)
+- Home runs the same "is a run still going?" query. One button, two states: `openRun ? "Continue run" : "Start today"`, and the address the same way (`/run/7` or `/run/start`).
+- `a ? b : c` means "if a, use b, otherwise c", and it works inside JSX.
+- *Interview:* "The home page is a server component, so it reads the open run straight from the database and picks the button's text and link on the server."
+
+### Small look fixes from the design review
+- Problems first: a lookup table gives each status a rank (Offline 0, Needs service 1, Running 2), and each area's list is sorted with `list.sort((a, b) => rank[a] - rank[b])`.
+- "Running" everywhere: one shared label table (`statusLabels`), so every page uses the same word.
+- Tap and keyboard states: `active:` styles show while a finger presses; `focus-visible:` draws an outline only for keyboard (Tab) users, so touch users don't see boxes everywhere.
+- Removed the unused Overpass font: every loaded font costs download time on Riley's phone.
+- The yellow "Failed to find font override values" warning in `pnpm dev` is harmless: Next.js has no size data for Big Shoulders Stencil, so it skips building a lookalike backup font.

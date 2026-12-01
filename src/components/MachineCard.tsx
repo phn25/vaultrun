@@ -9,7 +9,7 @@ const statusStyles: Record<MachineStatus, string> = {
 };
 
 export const statusLabels: Record<MachineStatus, string> = {
-  active: "Active",
+  active: "Running",
   "needs-service": "Needs service",
   offline: "Offline",
 };

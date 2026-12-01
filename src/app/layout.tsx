@@ -4,7 +4,6 @@ import {
   Barlow_Semi_Condensed,
   Big_Shoulders_Stencil,
   DM_Serif_Display,
-  Overpass,
 } from "next/font/google";
 import "./globals.css";
 
@@ -19,12 +18,6 @@ const barlow = Barlow_Semi_Condensed({
   variable: "--font-barlow",
   subsets: ["latin"],
   weight: ["600", "700"],
-});
-
-const overpass = Overpass({
-  variable: "--font-overpass",
-  subsets: ["latin"],
-  weight: "800",
 });
 
 const dmSerif = DM_Serif_Display({
@@ -49,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="interstate"
-      className={`${atkinson.variable} ${barlow.variable} ${overpass.variable} ${dmSerif.variable} ${bigShouldersStencil.variable} h-full antialiased`}
+      className={`${atkinson.variable} ${barlow.variable} ${dmSerif.variable} ${bigShouldersStencil.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

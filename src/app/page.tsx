@@ -6,6 +6,13 @@ import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
 import { machines, runs, type Machine, type MachineStatus } from "@/db/schema";
 
+// Lower number = shown higher in its area
+const problemRank: Record<MachineStatus, number> = {
+  offline: 0,
+  "needs-service": 1,
+  active: 2,
+};
+
 // Status dot color for each machine status (tokens from globals.css)
 const dotColors: Record<MachineStatus, string> = {
   active: "bg-ok",
@@ -36,10 +43,22 @@ export default async function Home() {
   const milesToday = finishedRuns.filter((run) => run.date === today).reduce((sum, run) => sum + milesOf(run), 0);
   const milesThisYear = finishedRuns.reduce((sum, run) => sum + milesOf(run), 0);
 
+  // Is a run still going? Then the main button continues it
+  const [openRun] = await db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(eq(runs.status, "in-progress"))
+    .limit(1);
+
   const countOf = (status: MachineStatus) => machineRows.filter((m) => m.status === status).length;
 
   // Group machines by area: { North: [...], South: [...] }
   const byArea = Map.groupBy(machineRows, (m) => m.area);
+
+  // Problems first inside each area: offline, then needs service, then running
+  for (const list of byArea.values()) {
+    list.sort((a, b) => problemRank[a.status] - problemRank[b.status]);
+  }
 
   return (
     <main className="min-h-screen bg-page pb-28 text-ink">
@@ -80,10 +99,10 @@ export default async function Home() {
       {/* Main button stays at the bottom of the screen, easy to reach with a thumb */}
       <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-page from-60% to-transparent px-4 pt-6 pb-4">
         <NextLink
-          href="/run/start"
-          className="block rounded-2xl bg-go p-4 text-center font-num text-2xl font-bold text-go-ink"
+          href={openRun ? `/run/${openRun.id}` : "/run/start"}
+          className="block rounded-2xl bg-go p-4 text-center font-num text-2xl font-bold text-go-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98]"
         >
-          Start today
+          {openRun ? "Continue run" : "Start today"}
         </NextLink>
       </div>
     </main>
@@ -105,13 +124,13 @@ function MachineRow({ machine }: { machine: Machine }) {
   return (
     <NextLink
       href={`/machines/${machine.id}`}
-      className="grid grid-cols-[3rem_1fr_auto] items-center gap-3 border-t border-edge px-4 py-3"
+      className="grid grid-cols-[3rem_1fr_auto] items-center gap-3 border-t border-edge px-4 py-3 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
     >
       <span className="font-num text-3xl font-bold">{machine.id.slice(1)}</span>
       <span>
         <span className="flex items-center gap-2">
           <span className={`size-2.5 rounded-full ${dotColors[machine.status]}`} />
-          {machine.status === "active" ? "Running" : statusLabels[machine.status]}
+          {statusLabels[machine.status]}
         </span>
         <span className="text-sm text-dim">{machine.model}</span>
       </span>

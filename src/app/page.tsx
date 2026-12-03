@@ -1,10 +1,11 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, or } from "drizzle-orm";
 import NextLink from "next/link";
 import { connection } from "next/server";
 
+import { cashAtHome } from "@/app/run/bag";
 import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
-import { machines, runs, type Machine, type MachineStatus } from "@/db/schema";
+import { cashMoves, machines, runs, type Machine, type MachineStatus } from "@/db/schema";
 
 // Lower number = shown higher in its area
 const problemRank: Record<MachineStatus, number> = {
@@ -50,6 +51,13 @@ export default async function Home() {
     .where(eq(runs.status, "in-progress"))
     .limit(1);
 
+  // Cash at home = every move into home − every move out of home
+  const homeMoves = await db
+    .select()
+    .from(cashMoves)
+    .where(or(eq(cashMoves.fromPlace, "home"), eq(cashMoves.toPlace, "home")));
+  const atHome = cashAtHome(homeMoves);
+
   const countOf = (status: MachineStatus) => machineRows.filter((m) => m.status === status).length;
 
   // Group machines by area: { North: [...], South: [...] }
@@ -77,6 +85,17 @@ export default async function Home() {
           <Stat value={countOf("needs-service")} label="Need service" color="text-warn" divider />
           <Stat value={countOf("offline")} label="Offline" color="text-bad" divider />
         </div>
+
+        <NextLink
+          href="/cash"
+          className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
+        >
+          <span>
+            <span className="block font-num text-2xl font-bold">${atHome.toLocaleString()}</span>
+            <span className="text-sm text-dim">Cash at home</span>
+          </span>
+          <span className="text-dim">Move cash →</span>
+        </NextLink>
       </header>
 
       <section className="px-4 pt-5">

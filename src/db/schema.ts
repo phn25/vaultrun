@@ -31,8 +31,8 @@ export const dailyTransactions = pgTable("daily_transactions", {
   surchargeRevenue: integer("surcharge_revenue").notNull(), // whole dollars in fees
 });
 
-// Fixed list for a run's state
-export const runStatusEnum = pgEnum("run_status", ["in-progress", "finished"]);
+// Fixed list for a run's state ("cancelled" = started by mistake, its cash reversed)
+export const runStatusEnum = pgEnum("run_status", ["in-progress", "finished", "cancelled"]);
 
 // One row per day out (a bank-only day counts too)
 export const runs = pgTable("runs", {
@@ -41,7 +41,7 @@ export const runs = pgTable("runs", {
   startOdometer: integer("start_odometer").notNull(), // typed when she starts
   endOdometer: integer("end_odometer"), // blank until she finishes
   countedLeftover: integer("counted_leftover"), // whole dollars counted in the bag at finish
-  differenceNote: text("difference_note"), // why the count differs from expected
+  differenceNote: text("difference_note"), // why the count differs from expected, or why the run was cancelled
   status: runStatusEnum("status").notNull().default("in-progress"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

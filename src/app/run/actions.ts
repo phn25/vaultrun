@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -110,6 +110,56 @@ export async function loadMachine(formData: FormData) {
   revalidatePath(`/run/${runId}`); // show the new totals right away
 }
 
+// Runs on the server when Riley fixes a load she saved with the wrong amount
+export async function fixLoad(formData: FormData) {
+  const runId = Number(formData.get("runId"));
+  const machineId = String(formData.get("machineId") ?? "");
+  const correctAmount = Number(formData.get("correctAmount")); // what REALLY went in
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  // Never trust the browser: check again here
+  if (!Number.isInteger(runId) || machineId === "") {
+    throw new Error("Missing run or machine");
+  }
+  if (!Number.isInteger(correctAmount) || correctAmount < 0) {
+    throw new Error("Amount must be whole dollars");
+  }
+  if (reason === "") {
+    throw new Error("A reason is required for a correction");
+  }
+  const [run] = await db.select().from(runs).where(eq(runs.id, runId));
+  if (!run || run.status !== "in-progress") {
+    throw new Error("Only loads on a run that is still going can be fixed");
+  }
+
+  // What the ledger says went into this machine on this run so far
+  const moves = await db
+    .select()
+    .from(cashMoves)
+    .where(and(eq(cashMoves.runId, runId), eq(cashMoves.machineId, machineId)));
+  const recorded = moves.reduce((total, move) => {
+    if (move.toPlace === "machine") return total + move.amount;
+    if (move.fromPlace === "machine") return total - move.amount;
+    return total;
+  }, 0);
+
+  // The old row stays. One new row moves only the difference:
+  // too much recorded → machine back to bag; too little → bag to machine
+  const difference = correctAmount - recorded;
+  if (difference !== 0) {
+    await db.insert(cashMoves).values({
+      fromPlace: difference > 0 ? "run" : "machine",
+      toPlace: difference > 0 ? "machine" : "run",
+      amount: Math.abs(difference),
+      runId,
+      machineId,
+      note: `Correction: ${reason}`,
+    });
+  }
+
+  revalidatePath(`/run/${runId}`); // show the corrected totals right away
+}
+
 // Runs on the server when Riley taps "Save and finish"
 export async function finishRun(formData: FormData) {
   const runId = Number(formData.get("runId"));
@@ -118,8 +168,8 @@ export async function finishRun(formData: FormData) {
   const note = String(formData.get("note") ?? "").trim();
 
   const [run] = await db.select().from(runs).where(eq(runs.id, runId));
-  if (!run || run.status === "finished") {
-    throw new Error("Run not found or already finished");
+  if (!run || run.status !== "in-progress") {
+    throw new Error("Run not found, or already finished or cancelled");
   }
   // Never trust the browser: check again here
   if (!Number.isInteger(endOdometer) || endOdometer < run.startOdometer) {
@@ -154,4 +204,47 @@ export async function finishRun(formData: FormData) {
   });
 
   redirect(`/run/${runId}`); // back to the run, now showing the summary
+}
+
+// Runs on the server when Riley cancels a run she started by mistake
+export async function cancelRun(formData: FormData) {
+  const runId = Number(formData.get("runId"));
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  // Never trust the browser: check again here
+  if (!Number.isInteger(runId)) {
+    throw new Error("Missing run");
+  }
+  if (reason === "") {
+    throw new Error("A reason is required to cancel a run");
+  }
+  const [run] = await db.select().from(runs).where(eq(runs.id, runId));
+  if (!run || run.status !== "in-progress") {
+    throw new Error("Only a run that is still going can be cancelled");
+  }
+
+  // Every money move this run made so far
+  const moves = await db.select().from(cashMoves).where(eq(cashMoves.runId, runId));
+
+  // Nothing is edited or deleted: each move gets a mirror row
+  // (same amount, opposite direction), so every place is back where it started
+  const reversals = moves.map((move) => ({
+    fromPlace: move.toPlace,
+    toPlace: move.fromPlace,
+    amount: move.amount,
+    runId,
+    machineId: move.machineId,
+    bankAccountId: move.bankAccountId,
+    note: `Cancelled run: ${reason}`,
+  }));
+
+  // The reversals and the new status are saved together, or not at all
+  await db.transaction(async (tx) => {
+    if (reversals.length > 0) {
+      await tx.insert(cashMoves).values(reversals);
+    }
+    await tx.update(runs).set({ status: "cancelled", differenceNote: reason }).where(eq(runs.id, runId));
+  });
+
+  redirect(`/run/${runId}`); // shows "Run cancelled"
 }

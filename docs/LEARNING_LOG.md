@@ -508,3 +508,34 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Tap and keyboard states: `active:` styles show while a finger presses; `focus-visible:` draws an outline only for keyboard (Tab) users, so touch users don't see boxes everywhere.
 - Removed the unused Overpass font: every loaded font costs download time on Riley's phone.
 - The yellow "Failed to find font override values" warning in `pnpm dev` is harmless: Next.js has no size data for Big Shoulders Stencil, so it skips building a lookalike backup font.
+
+---
+
+## 2026-12-02 · Sprint 3 Session 7: cancel a run, fix a load, cash outside a run
+
+### Adding an enum value (migration)
+- `run_status` is a Postgres enum: a fixed list the database enforces. Added a third value, `cancelled`, in `schema.ts`; `pnpm db:generate` wrote a one-line migration: `ALTER TYPE "public"."run_status" ADD VALUE 'cancelled';`.
+- Old rows are untouched; the database still refuses any made-up status.
+- Database first: Neon gets the migration before the code is merged.
+- *Interview:* "Run status is a Postgres enum, so I extended it with a migration instead of storing free text."
+
+### Reversing entries (cancel a run started by mistake)
+- The cash ledger is append-only: rows are never edited or deleted. To undo a run, `cancelRun` writes a mirror row for each of its moves (same amount, opposite direction, note `Cancelled run: <reason>`), then marks the run `cancelled`, all in one transaction.
+- After that, every place (home, bag, machine, bank) adds up to what it was before the run, and the history still shows what happened and why.
+- The reason is required and kept on the run; the run page then shows "Run cancelled".
+- *Interview:* "Cancelling a run doesn't delete anything: it posts reversing entries, like an accountant would, so balances go back and the audit trail stays."
+
+### Correction entries (fix a saved load)
+- "Fix amount" under a loaded machine asks for the amount actually put in + why. `fixLoad` works out what the ledger already says for that machine on this run and writes ONE new row for the difference only (too much recorded: machine → bag; too little: bag → machine), with note `Correction: <reason>`.
+- Fixing down to $0 means she didn't load it after all, so the stop opens again.
+- This is the rule from the $2,040 investigation: never overwrite an amount; a fix is a new entry with a reason.
+
+### `<details>` fold-out box
+- `<details>` + `<summary>` is plain HTML: closed until tapped, no JavaScript or React state needed. Used for "Fix amount" and "Started this run by mistake?" so rare actions stay out of the way.
+- `key={amountLoaded}` on the box: when the amount changes, React treats it as a new box, so it starts closed again after a fix.
+
+### Cash outside a run
+- `/cash` page: Cash at home (every move into home − every move out of home, the same idea as In the bag) and a Move cash form: Bank → Home or Home → Bank, account, amount, optional note. These rows have no run id.
+- Guard check: a deposit can't be bigger than the cash at home.
+- Home shows Cash at home with a "Move cash →" link.
+- *Interview:* "Every balance in the app is a sum over one ledger table, so a bank withdrawal straight to home is just one more row with no run attached."

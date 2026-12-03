@@ -8,3 +8,12 @@ export function cashInBag(moves: CashMove[]) {
     return total;
   }, 0);
 }
+
+// Cash at home = money moved home − money moved out of home
+export function cashAtHome(moves: CashMove[]) {
+  return moves.reduce((total, move) => {
+    if (move.toPlace === "home") return total + move.amount;
+    if (move.fromPlace === "home") return total - move.amount;
+    return total;
+  }, 0);
+}

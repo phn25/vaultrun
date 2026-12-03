@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { db } from "@/db";
 import { bankAccounts, cashMoves, machines, runs } from "@/db/schema";
 
-import { loadMachine, withdrawFromBank } from "../actions";
+import { cancelRun, fixLoad, loadMachine, withdrawFromBank } from "../actions";
 import { cashInBag } from "../bag";
 
 export default async function RunPage({
@@ -61,11 +61,19 @@ export default async function RunPage({
         );
 
   // How much each machine got today: "m03" → 6000
+  // (a correction can move cash back out of a machine, so subtract those)
   const loadedByMachine = new Map<string, number>();
   for (const move of moves) {
     if (move.fromPlace === "run" && move.toPlace === "machine" && move.machineId) {
       loadedByMachine.set(move.machineId, (loadedByMachine.get(move.machineId) ?? 0) + move.amount);
     }
+    if (move.fromPlace === "machine" && move.toPlace === "run" && move.machineId) {
+      loadedByMachine.set(move.machineId, (loadedByMachine.get(move.machineId) ?? 0) - move.amount);
+    }
+  }
+  // Fixed down to $0 = she didn't load it after all, so the stop is open again
+  for (const [machineId, amount] of loadedByMachine) {
+    if (amount === 0) loadedByMachine.delete(machineId);
   }
   const loaded = [...loadedByMachine.values()].reduce((total, amount) => total + amount, 0);
   const stopsDone = stops.filter((machine) => loadedByMachine.has(machine.id)).length;
@@ -90,6 +98,21 @@ export default async function RunPage({
           <dd className="text-right font-semibold">${tookHome.toLocaleString("en-US")}</dd>
         </dl>
         {run.differenceNote && <p className="mt-4 max-w-sm text-sm text-gray-600">Note: {run.differenceNote}</p>}
+      </main>
+    );
+  }
+
+  // A cancelled run only shows why (every amount was already put back)
+  if (run.status === "cancelled") {
+    return (
+      <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
+        <h1 className="text-2xl font-bold">Run cancelled</h1>
+        <p className="mt-1 text-sm text-gray-600">Run on {run.date}</p>
+        <p className="mt-4 max-w-sm">Every amount was put back where it came from. Nothing was deleted.</p>
+        {run.differenceNote && <p className="mt-2 max-w-sm text-sm text-gray-600">Reason: {run.differenceNote}</p>}
+        <NextLink href="/" className="mt-6 block max-w-sm rounded-lg border border-gray-300 bg-white p-3 text-center text-lg font-semibold">
+          Back to home
+        </NextLink>
       </main>
     );
   }
@@ -213,7 +236,39 @@ export default async function RunPage({
                     {machine.name} <span className="text-sm font-normal text-gray-600">· {machine.area}</span>
                   </p>
                   {amountLoaded !== undefined ? (
-                    <p className="mt-1 text-green-700">Loaded ${amountLoaded.toLocaleString("en-US")} ✓</p>
+                    <>
+                      <p className="mt-1 text-green-700">Loaded ${amountLoaded.toLocaleString("en-US")} ✓</p>
+                      {/* key = the amount, so the box starts closed again after a fix */}
+                      <details key={amountLoaded} className="mt-2">
+                        <summary className="cursor-pointer text-sm text-gray-600 underline">Fix amount</summary>
+                        <form action={fixLoad} className="mt-2 flex flex-col gap-2">
+                          <input type="hidden" name="runId" value={run.id} />
+                          <input type="hidden" name="machineId" value={machine.id} />
+                          <label className="flex flex-col gap-1">
+                            <span className="text-sm font-medium">Amount actually put in ($)</span>
+                            <input
+                              name="correctAmount"
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              step={1}
+                              required
+                              className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1">
+                            <span className="text-sm font-medium">Why?</span>
+                            <input name="reason" required className="rounded-lg border border-gray-300 bg-white p-3 text-lg" />
+                          </label>
+                          <button
+                            type="submit"
+                            className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+                          >
+                            Save fix
+                          </button>
+                        </form>
+                      </details>
+                    </>
                   ) : (
                     <form action={loadMachine} className="mt-2 flex gap-2">
                       <input type="hidden" name="runId" value={run.id} />
@@ -250,6 +305,28 @@ export default async function RunPage({
       >
         Finish run
       </NextLink>
+
+      {/* <details> = a fold-out box: closed until she taps the line, no JavaScript needed */}
+      <details className="mt-8 max-w-sm">
+        <summary className="cursor-pointer text-gray-600 underline">Started this run by mistake?</summary>
+        <form action={cancelRun} className="mt-3 flex flex-col gap-3">
+          <input type="hidden" name="runId" value={run.id} />
+          <p className="text-sm text-gray-600">
+            Cancelling puts every amount back where it came from (cash from home goes back home). Nothing is deleted. If
+            you really went to the bank or a machine today, use Finish run instead.
+          </p>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium">Why are you cancelling?</span>
+            <input name="reason" required className="rounded-lg border border-gray-300 bg-white p-3 text-lg" />
+          </label>
+          <button
+            type="submit"
+            className="rounded-lg border border-red-300 bg-white p-3 text-lg font-semibold text-red-700 hover:bg-red-50"
+          >
+            Cancel this run
+          </button>
+        </form>
+      </details>
     </main>
   );
 }

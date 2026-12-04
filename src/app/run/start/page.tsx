@@ -2,7 +2,7 @@ import { startRun } from "../actions";
 
 export default function StartTodayPage() {
   return (
-    <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
+    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
       <h1 className="text-2xl font-bold">Start today</h1>
 
       <form action={startRun} className="mt-6 flex max-w-sm flex-col gap-4">
@@ -15,7 +15,7 @@ export default function StartTodayPage() {
             min={0}
             step={1}
             required
-            className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+            className="rounded-lg border border-edge bg-panel p-3 text-lg"
           />
         </label>
 
@@ -28,13 +28,13 @@ export default function StartTodayPage() {
             min={0}
             step={1}
             required
-            className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+            className="rounded-lg border border-edge bg-panel p-3 text-lg"
           />
         </label>
 
         <button
           type="submit"
-          className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+          className="rounded-lg bg-go p-3 text-lg font-semibold text-go-ink active:scale-[0.98]"
         >
           Start today
         </button>

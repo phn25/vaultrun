@@ -33,13 +33,13 @@ export default async function MachineDetailPage({
     .orderBy(week);
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
-      <NextLink href="/machines" className="text-sm text-gray-600 hover:underline">
+    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+      <NextLink href="/machines" className="text-sm text-dim hover:underline">
         ← All machines
       </NextLink>
       <h1 className="mt-2 text-2xl font-bold">{machine.name}</h1>
 
-      <dl className="mt-4 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+      <dl className="mt-4 divide-y divide-edge rounded-lg border border-edge bg-panel">
         <Row label="Status" value={statusLabels[machine.status]} />
         <Row label="Area" value={machine.area} />
         <Row label="Model" value={machine.model} />
@@ -57,7 +57,7 @@ export default async function MachineDetailPage({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 p-3 text-sm">
-      <dt className="text-gray-600">{label}</dt>
+      <dt className="text-dim">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
   );
@@ -66,29 +66,29 @@ function Row({ label, value }: { label: string; value: string }) {
 // Bar chart made of plain divs: each bar's height = that week's total ÷ the biggest week
 function WithdrawalsChart({ weeks }: { weeks: { week: string; total: number }[] }) {
   if (weeks.length === 0) {
-    return <p className="mt-6 text-sm text-gray-600">No withdrawals yet.</p>;
+    return <p className="mt-6 text-sm text-dim">No withdrawals yet.</p>;
   }
 
   const biggest = Math.max(...weeks.map((w) => w.total));
 
   return (
-    <section className="mt-6 rounded-lg border border-gray-200 bg-white p-3">
+    <section className="mt-6 rounded-lg border border-edge bg-panel p-3">
       <h2 className="text-sm font-semibold">Withdrawals per week</h2>
       <div className="mt-3 flex h-40 items-end gap-0.5">
         {weeks.map((w) => (
           <div
             key={w.week}
             title={`Week of ${w.week}: $${w.total.toLocaleString()}`}
-            className="flex-1 rounded-t bg-blue-500"
+            className="flex-1 rounded-t bg-route"
             style={{ height: `${(w.total / biggest) * 100}%` }}
           />
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-gray-600">
+      <div className="mt-1 flex justify-between text-xs text-dim">
         <span>{weeks[0].week}</span>
         <span>{weeks[weeks.length - 1].week}</span>
       </div>
-      <p className="mt-2 text-xs text-gray-600">Biggest week: ${biggest.toLocaleString()}</p>
+      <p className="mt-2 text-xs text-dim">Biggest week: ${biggest.toLocaleString()}</p>
     </section>
   );
 }

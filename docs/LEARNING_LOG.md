@@ -564,3 +564,11 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - `useFormStatus()` is a React hook that tells the button its form is being sent (`pending`). The button shows "Saving…" and is disabled, so a second tap on a slow phone can't save the same expense twice.
 - Only the button is a client component; the page and its database queries stay on the server.
 - *Interview:* "I keep pages as server components and make only the interactive piece a client component, here a submit button that locks itself with useFormStatus."
+
+---
+
+### Same look on every page (design tokens)
+- The older pages (`/cash`, `/machines`, machine detail, Start today, the run page, Finish, loading screens) still used Tailwind's default gray/amber classes. They now use the theme tokens from `globals.css`: `bg-gray-50` → `bg-page`, `bg-white` → `bg-panel`, `border-gray-*` → `border-edge`, `text-gray-900` → `text-ink`, `text-gray-600` → `text-dim`, amber button → `bg-go text-go-ink`, red/green → `text-bad` / `text-ok`.
+- Tokens are named by their job, not their color, so switching `data-theme` re-colors every page at once.
+- `html { color-scheme: dark; }` tells the browser the app is dark, so native parts (date picker, dropdown lists, scrollbars) are dark too.
+- VS Code **Replace in Files** (Ctrl+Shift+H) changed the same line in 5 loading files in one go.

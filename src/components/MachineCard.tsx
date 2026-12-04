@@ -3,9 +3,9 @@ import NextLink from "next/link";
 import type { Machine, MachineStatus } from "@/db/schema";
 
 const statusStyles: Record<MachineStatus, string> = {
-  active: "bg-green-100 text-green-800",
-  "needs-service": "bg-yellow-100 text-yellow-800",
-  offline: "bg-red-100 text-red-800",
+  active: "bg-edge text-ok",
+  "needs-service": "bg-edge text-warn",
+  offline: "bg-edge text-bad",
 };
 
 export const statusLabels: Record<MachineStatus, string> = {
@@ -18,7 +18,7 @@ export function MachineCard({ machine }: { machine: Machine }) {
   return (
     <NextLink
       href={`/machines/${machine.id}`}
-      className="block rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-sm hover:border-gray-400"
+      className="block rounded-lg border border-edge bg-panel p-4 text-ink active:bg-edge"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{machine.name}</h2>
@@ -26,7 +26,7 @@ export function MachineCard({ machine }: { machine: Machine }) {
           {statusLabels[machine.status]}
         </span>
       </div>
-      <p className="mt-1 text-sm text-gray-600">
+      <p className="mt-1 text-sm text-dim">
         {machine.area} · {machine.model}
       </p>
       <p className="mt-3 text-sm">

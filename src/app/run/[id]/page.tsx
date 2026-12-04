@@ -84,20 +84,20 @@ export default async function RunPage({
       .filter((move) => move.fromPlace === "run" && move.toPlace === "home")
       .reduce((total, move) => total + move.amount, 0);
     return (
-      <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
+      <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
         <h1 className="text-2xl font-bold">Run complete</h1>
-        <p className="mt-1 text-sm text-gray-600">Run on {run.date}</p>
+        <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
         <dl className="mt-6 grid max-w-sm grid-cols-2 gap-y-2">
-          <dt className="text-gray-600">Miles</dt>
+          <dt className="text-dim">Miles</dt>
           <dd className="text-right font-semibold">{(run.endOdometer ?? run.startOdometer) - run.startOdometer}</dd>
-          <dt className="text-gray-600">Loaded</dt>
+          <dt className="text-dim">Loaded</dt>
           <dd className="text-right font-semibold">${loaded.toLocaleString("en-US")}</dd>
-          <dt className="text-gray-600">From bank</dt>
+          <dt className="text-dim">From bank</dt>
           <dd className="text-right font-semibold">${fromBank.toLocaleString("en-US")}</dd>
-          <dt className="text-gray-600">Took home</dt>
+          <dt className="text-dim">Took home</dt>
           <dd className="text-right font-semibold">${tookHome.toLocaleString("en-US")}</dd>
         </dl>
-        {run.differenceNote && <p className="mt-4 max-w-sm text-sm text-gray-600">Note: {run.differenceNote}</p>}
+        {run.differenceNote && <p className="mt-4 max-w-sm text-sm text-dim">Note: {run.differenceNote}</p>}
       </main>
     );
   }
@@ -105,12 +105,12 @@ export default async function RunPage({
   // A cancelled run only shows why (every amount was already put back)
   if (run.status === "cancelled") {
     return (
-      <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
+      <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
         <h1 className="text-2xl font-bold">Run cancelled</h1>
-        <p className="mt-1 text-sm text-gray-600">Run on {run.date}</p>
+        <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
         <p className="mt-4 max-w-sm">Every amount was put back where it came from. Nothing was deleted.</p>
-        {run.differenceNote && <p className="mt-2 max-w-sm text-sm text-gray-600">Reason: {run.differenceNote}</p>}
-        <NextLink href="/" className="mt-6 block max-w-sm rounded-lg border border-gray-300 bg-white p-3 text-center text-lg font-semibold">
+        {run.differenceNote && <p className="mt-2 max-w-sm text-sm text-dim">Reason: {run.differenceNote}</p>}
+        <NextLink href="/" className="mt-6 block max-w-sm rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold">
           Back to home
         </NextLink>
       </main>
@@ -118,21 +118,21 @@ export default async function RunPage({
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
+    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
       <h1 className="text-2xl font-bold">Run on {run.date}</h1>
-      <p className="mt-1 text-sm text-gray-600">Starting odometer: {run.startOdometer}</p>
+      <p className="mt-1 text-sm text-dim">Starting odometer: {run.startOdometer}</p>
 
       <div className="mt-6 grid max-w-sm grid-cols-3 gap-3">
-        <div className="rounded-lg border border-gray-200 bg-white p-3">
-          <p className="text-sm text-gray-600">In the bag</p>
+        <div className="rounded-lg border border-edge bg-panel p-3">
+          <p className="text-sm text-dim">In the bag</p>
           <p className="text-xl font-bold">${inTheBag.toLocaleString("en-US")}</p>
         </div>
-        <div className="rounded-lg border border-gray-200 bg-white p-3">
-          <p className="text-sm text-gray-600">Loaded</p>
+        <div className="rounded-lg border border-edge bg-panel p-3">
+          <p className="text-sm text-dim">Loaded</p>
           <p className="text-xl font-bold">${loaded.toLocaleString("en-US")}</p>
         </div>
-        <div className="rounded-lg border border-gray-200 bg-white p-3">
-          <p className="text-sm text-gray-600">From bank</p>
+        <div className="rounded-lg border border-edge bg-panel p-3">
+          <p className="text-sm text-dim">From bank</p>
           <p className="text-xl font-bold">${fromBank.toLocaleString("en-US")}</p>
         </div>
       </div>
@@ -147,7 +147,7 @@ export default async function RunPage({
             name="bankAccountId"
             defaultValue={mainAccount?.id}
             required
-            className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+            className="rounded-lg border border-edge bg-panel p-3 text-lg"
           >
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
@@ -166,13 +166,13 @@ export default async function RunPage({
             min={1}
             step={1}
             required
-            className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+            className="rounded-lg border border-edge bg-panel p-3 text-lg"
           />
         </label>
 
         <button
           type="submit"
-          className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+          className="rounded-lg bg-go p-3 text-lg font-semibold text-go-ink active:scale-[0.98]"
         >
           Save withdrawal
         </button>
@@ -184,13 +184,13 @@ export default async function RunPage({
           <div className="mt-3 grid grid-cols-2 gap-3">
             <NextLink
               href={`/run/${run.id}?atm=yes`}
-              className="rounded-lg bg-amber-400 p-3 text-center text-lg font-semibold text-gray-900 hover:bg-amber-500"
+              className="rounded-lg bg-go p-3 text-center text-lg font-semibold text-go-ink active:scale-[0.98]"
             >
               Yes
             </NextLink>
             <NextLink
               href={`/run/${run.id}/finish`}
-              className="rounded-lg border border-gray-300 bg-white p-3 text-center text-lg font-semibold"
+              className="rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold"
             >
               No, bank only
             </NextLink>
@@ -201,7 +201,7 @@ export default async function RunPage({
       {atmRun && (
         <section className="mt-8 max-w-sm">
           <h2 className="text-lg font-semibold">Areas, in driving order</h2>
-          {pickedAreas.length === 0 && <p className="mt-1 text-sm text-gray-600">Tap the area you&apos;ll drive to first.</p>}
+          {pickedAreas.length === 0 && <p className="mt-1 text-sm text-dim">Tap the area you&apos;ll drive to first.</p>}
           <ol className="mt-2 list-decimal pl-6">
             {pickedAreas.map((area) => (
               <li key={area}>{area}</li>
@@ -212,7 +212,7 @@ export default async function RunPage({
               <NextLink
                 key={area}
                 href={`/run/${run.id}?areas=${[...pickedAreas, area].join(",")}`}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium"
+                className="rounded-lg border border-edge bg-panel px-4 py-2 font-medium"
               >
                 + {area}
               </NextLink>
@@ -224,23 +224,23 @@ export default async function RunPage({
       {stops.length > 0 && (
         <section className="mt-8 max-w-sm">
           <h2 className="text-lg font-semibold">Stops</h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-dim">
             {stopsDone} of {stops.length} stops done
           </p>
           <ul className="mt-3 flex flex-col gap-3">
             {stops.map((machine) => {
               const amountLoaded = loadedByMachine.get(machine.id);
               return (
-                <li key={machine.id} className="rounded-lg border border-gray-200 bg-white p-4">
+                <li key={machine.id} className="rounded-lg border border-edge bg-panel p-4">
                   <p className="font-semibold">
-                    {machine.name} <span className="text-sm font-normal text-gray-600">· {machine.area}</span>
+                    {machine.name} <span className="text-sm font-normal text-dim">· {machine.area}</span>
                   </p>
                   {amountLoaded !== undefined ? (
                     <>
-                      <p className="mt-1 text-green-700">Loaded ${amountLoaded.toLocaleString("en-US")} ✓</p>
+                      <p className="mt-1 text-ok">Loaded ${amountLoaded.toLocaleString("en-US")} ✓</p>
                       {/* key = the amount, so the box starts closed again after a fix */}
                       <details key={amountLoaded} className="mt-2">
-                        <summary className="cursor-pointer text-sm text-gray-600 underline">Fix amount</summary>
+                        <summary className="cursor-pointer text-sm text-dim underline">Fix amount</summary>
                         <form action={fixLoad} className="mt-2 flex flex-col gap-2">
                           <input type="hidden" name="runId" value={run.id} />
                           <input type="hidden" name="machineId" value={machine.id} />
@@ -253,16 +253,16 @@ export default async function RunPage({
                               min={0}
                               step={1}
                               required
-                              className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+                              className="rounded-lg border border-edge bg-panel p-3 text-lg"
                             />
                           </label>
                           <label className="flex flex-col gap-1">
                             <span className="text-sm font-medium">Why?</span>
-                            <input name="reason" required className="rounded-lg border border-gray-300 bg-white p-3 text-lg" />
+                            <input name="reason" required className="rounded-lg border border-edge bg-panel p-3 text-lg" />
                           </label>
                           <button
                             type="submit"
-                            className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+                            className="rounded-lg bg-go p-3 text-lg font-semibold text-go-ink active:scale-[0.98]"
                           >
                             Save fix
                           </button>
@@ -282,11 +282,11 @@ export default async function RunPage({
                         required
                         aria-label={`Amount put in ${machine.name} ($)`}
                         placeholder="Amount put in ($)"
-                        className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-3 text-lg"
+                        className="min-w-0 flex-1 rounded-lg border border-edge bg-panel p-3 text-lg"
                       />
                       <button
                         type="submit"
-                        className="rounded-lg bg-amber-400 px-4 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+                        className="rounded-lg bg-go px-4 text-lg font-semibold text-go-ink active:scale-[0.98]"
                       >
                         Save
                       </button>
@@ -301,27 +301,27 @@ export default async function RunPage({
 
       <NextLink
         href={`/run/${run.id}/finish`}
-        className="mt-8 block max-w-sm rounded-lg border border-gray-300 bg-white p-3 text-center text-lg font-semibold"
+        className="mt-8 block max-w-sm rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold"
       >
         Finish run
       </NextLink>
 
       {/* <details> = a fold-out box: closed until she taps the line, no JavaScript needed */}
       <details className="mt-8 max-w-sm">
-        <summary className="cursor-pointer text-gray-600 underline">Started this run by mistake?</summary>
+        <summary className="cursor-pointer text-dim underline">Started this run by mistake?</summary>
         <form action={cancelRun} className="mt-3 flex flex-col gap-3">
           <input type="hidden" name="runId" value={run.id} />
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-dim">
             Cancelling puts every amount back where it came from (cash from home goes back home). Nothing is deleted. If
             you really went to the bank or a machine today, use Finish run instead.
           </p>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">Why are you cancelling?</span>
-            <input name="reason" required className="rounded-lg border border-gray-300 bg-white p-3 text-lg" />
+            <input name="reason" required className="rounded-lg border border-edge bg-panel p-3 text-lg" />
           </label>
           <button
             type="submit"
-            className="rounded-lg border border-red-300 bg-white p-3 text-lg font-semibold text-red-700 hover:bg-red-50"
+            className="rounded-lg border border-bad bg-panel p-3 text-lg font-semibold text-bad active:bg-edge"
           >
             Cancel this run
           </button>

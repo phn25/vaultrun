@@ -50,9 +50,9 @@ export default async function FinishPage({
   const difference = counted - expected; // less = negative, more = positive
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
+    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
       <h1 className="text-2xl font-bold">Finish run</h1>
-      <p className="mt-1 text-sm text-gray-600">Run on {run.date}</p>
+      <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
 
       {!checked && (
         // No action = a plain GET form: it just adds ?end=…&count=… to this page's address
@@ -66,11 +66,11 @@ export default async function FinishPage({
               min={run.startOdometer}
               step={1}
               required
-              className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+              className="rounded-lg border border-edge bg-panel p-3 text-lg"
             />
           </label>
           {endTooLow && (
-            <p className="text-sm text-red-700">
+            <p className="text-sm text-bad">
               Ending odometer can&apos;t be less than the starting one ({run.startOdometer}).
             </p>
           )}
@@ -84,13 +84,13 @@ export default async function FinishPage({
               min={0}
               step={1}
               required
-              className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+              className="rounded-lg border border-edge bg-panel p-3 text-lg"
             />
           </label>
 
           <button
             type="submit"
-            className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+            className="rounded-lg bg-go p-3 text-lg font-semibold text-go-ink active:scale-[0.98]"
           >
             Check my count
           </button>
@@ -106,12 +106,12 @@ export default async function FinishPage({
           <p>Miles today: {endOdometer - run.startOdometer}</p>
 
           {difference === 0 ? (
-            <p className="rounded-lg bg-green-50 p-3 text-green-800">
+            <p className="rounded-lg border border-ok p-3 text-ok">
               Your count matches: ${counted.toLocaleString("en-US")}.
             </p>
           ) : (
             <>
-              <p className="rounded-lg bg-red-50 p-3 text-red-800">
+              <p className="rounded-lg border border-bad p-3 text-bad">
                 You counted ${Math.abs(difference).toLocaleString("en-US")} {difference < 0 ? "less" : "more"} than
                 expected (${expected.toLocaleString("en-US")}). Count again, or write a note saying why.
               </p>
@@ -121,7 +121,7 @@ export default async function FinishPage({
                   name="note"
                   required
                   rows={3}
-                  className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+                  className="rounded-lg border border-edge bg-panel p-3 text-lg"
                 />
               </label>
             </>
@@ -129,7 +129,7 @@ export default async function FinishPage({
 
           <button
             type="submit"
-            className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+            className="rounded-lg bg-go p-3 text-lg font-semibold text-go-ink active:scale-[0.98]"
           >
             Save and finish
           </button>

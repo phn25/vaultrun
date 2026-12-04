@@ -597,3 +597,7 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 ### README
 - The README replaced the create-next-app template: what VaultRun does, what works today, the stack, how to run it locally, how to run the tests, and the fake-data rule.
 - *Interview:* "My README lets a reviewer understand the project in a minute and run it locally in five commands."
+
+### Playwright, two more notes (Dec 4)
+- 4 tests: home opens; start a run then cancel it; a full run (start → bank stop → load a machine → finish with a matching count); log an expense. The run tests close their own run at the end (cancel or finish).
+- Names match on part of the text: `name: "Save"` also found **Save withdrawal**. Narrow it down to one area first: `getByRole("listitem").filter({ hasText: "Machine 01" }).getByRole("button", { name: "Save" })`.

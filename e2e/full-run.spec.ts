@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// A whole ATM run: start → bank stop → load one machine → finish with a matching count
-test("full run: bank stop, load a machine, finish", async ({ page }) => {
+// A whole ATM run: start → bank stop → load two machines → finish with a matching count
+test("full run: bank stop, two machine stops, finish", async ({ page }) => {
   // The money tile that shows how much cash is in the bag
   const inTheBag = page.getByText("In the bag").locator("..");
 
@@ -17,14 +17,22 @@ test("full run: bank stop, load a machine, finish", async ({ page }) => {
   await page.getByRole("button", { name: "Save withdrawal" }).click();
   await expect(inTheBag).toContainText("$8,000");
 
-  // 3. ATM run in the North area: load $6,000 into Machine 01 → $2,000 left
+  // 3. ATM run in the North area: two stops, $3,000 into each machine → $2,000 left
   await page.getByRole("link", { name: "Yes" }).click();
   await page.getByRole("link", { name: "+ North" }).click();
-  await page.getByLabel("Amount put in Machine 01 ($)").fill("6000");
+
   const machine01 = page.getByRole("listitem").filter({ hasText: "Machine 01" }); // only Machine 01's row
+  await machine01.getByLabel("Amount put in Machine 01 ($)").fill("3000");
   await machine01.getByRole("button", { name: "Save" }).click();
-  await expect(machine01).toContainText("Loaded $6,000 ✓");
+  await expect(machine01).toContainText("Loaded $3,000 ✓");
+  await expect(inTheBag).toContainText("$5,000");
+
+  const machine02 = page.getByRole("listitem").filter({ hasText: "Machine 02" }); // only Machine 02's row
+  await machine02.getByLabel("Amount put in Machine 02 ($)").fill("3000");
+  await machine02.getByRole("button", { name: "Save" }).click();
+  await expect(machine02).toContainText("Loaded $3,000 ✓");
   await expect(inTheBag).toContainText("$2,000");
+  await expect(page.getByText("2 of 7 stops done")).toBeVisible();
 
   // 4. Finish: 42 miles, and she counts exactly the $2,000 the app expects
   await page.getByRole("link", { name: "Finish run" }).click();

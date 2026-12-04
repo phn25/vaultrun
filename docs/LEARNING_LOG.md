@@ -572,3 +572,28 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Tokens are named by their job, not their color, so switching `data-theme` re-colors every page at once.
 - `html { color-scheme: dark; }` tells the browser the app is dark, so native parts (date picker, dropdown lists, scrollbars) are dark too.
 - VS Code **Replace in Files** (Ctrl+Shift+H) changed the same line in 5 loading files in one go.
+
+---
+
+## 2026-12-04 · Sprint 3 Session 9: Playwright tests + README
+
+### End-to-end test (Playwright)
+- An end-to-end test drives a real browser through the app the way a person would: open a page, type, tap, then check what's on the screen. It tests every layer together: page, server action, database.
+- Setup: `pnpm add -D @playwright/test` (dev-only tool), `pnpm exec playwright install --with-deps chromium` (its own Chrome + Linux libraries), tests in `e2e/`, run with `pnpm test:e2e`.
+- `playwright.config.ts` uses `devices["Pixel 7"]`, so tests run on a phone-sized screen (the app is mobile-first). `workers: 1` runs tests one at a time because they share one database, and only one run can be open.
+- *Interview:* "I cover the main user flow with a Playwright end-to-end test on a phone viewport, so a change that breaks starting a run fails the test before it reaches users."
+
+### Locators
+- Tests find elements by what a person sees, not by CSS classes: `getByRole("button", { name: "Start today" })`, `getByLabel("Starting odometer")`, `getByText("In the bag")`.
+- If a test can't find a button by its name, a screen reader probably can't either, so these tests also check accessibility for free.
+- `expect(...)` waits and retries for a few seconds, so there's no need for manual "sleep" calls while the page loads.
+- *Interview:* "I write Playwright locators by role and label, the way users and screen readers find things, so tests survive styling changes."
+
+### webServer + test data that cleans up after itself
+- The `webServer` setting starts `pnpm dev` before the tests (or reuses it if it's already running), so one command does everything.
+- The run test cancels its own run at the end. Cancelling adds reversal rows instead of deleting, so the test can run again and again. Start from a clean database with `pnpm db:seed` (an old open run would make "Start today" jump back to it).
+- *Interview:* "My end-to-end tests start the app themselves and leave the data in a state where they can run again."
+
+### README
+- The README replaced the create-next-app template: what VaultRun does, what works today, the stack, how to run it locally, how to run the tests, and the fake-data rule.
+- *Interview:* "My README lets a reviewer understand the project in a minute and run it locally in five commands."

@@ -44,3 +44,8 @@ next-env.d.ts
 # local Claude Code + Impeccable setup (reinstall: npx impeccable install)
 .claude/
 .impeccable/config.local.json
+
+# Playwright test output
+/test-results/
+/playwright-report/
+/blob-report/

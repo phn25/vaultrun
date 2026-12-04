@@ -17,3 +17,38 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+
+  # End-to-end tests: a fresh fake database + the app + Playwright, on every push and PR
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      db: # a throwaway Postgres for this run only (same image as docker-compose.yml)
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: vaultrun
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: vaultrun
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://vaultrun:ci-only-password@localhost:5432/vaultrun
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: echo "DATABASE_URL=$DATABASE_URL" > .env.local # the seed script reads .env.local
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure() # keep the step-by-step recording when a test fails
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

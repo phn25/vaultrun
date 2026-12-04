@@ -1,3 +1,3 @@
 export default function Loading() {
-  return <p className="p-4 text-sm text-gray-600">Loading machines…</p>;
+  return <p className="min-h-screen bg-page p-4 text-dim">Loading machines…</p>;
 }

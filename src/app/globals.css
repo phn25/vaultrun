@@ -72,3 +72,10 @@
   --font-num: var(--font-barlow); /* big numbers: narrow, so dollars fit on a phone */
   --font-wordmark: var(--wordmark); /* the VaultRun name */
 }
+
+/* Every theme is dark, so native controls (date picker, dropdown lists, scrollbars)
+   and the area a phone shows when you over-scroll should be dark too */
+html {
+  color-scheme: dark;
+  background: var(--page);
+}

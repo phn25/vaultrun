@@ -34,8 +34,8 @@ export default async function CashPage() {
   const mainAccount = accounts.find((account) => account.isMain);
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 text-gray-900 sm:p-8">
-      <NextLink href="/" className="text-sm text-gray-600 underline">
+    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+      <NextLink href="/" className="text-sm text-dim underline">
         ← Home
       </NextLink>
       <h1 className="mt-2 text-2xl font-bold">Cash at home</h1>
@@ -46,7 +46,7 @@ export default async function CashPage() {
 
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Direction</span>
-          <select name="direction" required className="rounded-lg border border-gray-300 bg-white p-3 text-lg">
+          <select name="direction" required className="rounded-lg border border-edge bg-panel p-3 text-lg">
             <option value="bank-to-home">Bank → Home (withdrawal)</option>
             <option value="home-to-bank">Home → Bank (deposit)</option>
           </select>
@@ -58,7 +58,7 @@ export default async function CashPage() {
             name="bankAccountId"
             defaultValue={mainAccount?.id}
             required
-            className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+            className="rounded-lg border border-edge bg-panel p-3 text-lg"
           >
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
@@ -77,18 +77,18 @@ export default async function CashPage() {
             min={1}
             step={1}
             required
-            className="rounded-lg border border-gray-300 bg-white p-3 text-lg"
+            className="rounded-lg border border-edge bg-panel p-3 text-lg"
           />
         </label>
 
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Note (optional)</span>
-          <input name="note" className="rounded-lg border border-gray-300 bg-white p-3 text-lg" />
+          <input name="note" className="rounded-lg border border-edge bg-panel p-3 text-lg" />
         </label>
 
         <button
           type="submit"
-          className="rounded-lg bg-amber-400 p-3 text-lg font-semibold text-gray-900 hover:bg-amber-500"
+          className="rounded-lg bg-go p-3 text-lg font-semibold text-go-ink active:scale-[0.98]"
         >
           Save move
         </button>
@@ -99,11 +99,11 @@ export default async function CashPage() {
           <h2 className="text-lg font-semibold">Last moves outside a run</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {recent.map((move) => (
-              <li key={move.id} className="rounded-lg border border-gray-200 bg-white p-3">
+              <li key={move.id} className="rounded-lg border border-edge bg-panel p-3">
                 <p className="font-semibold">
                   {placeNames[move.fromPlace]} → {placeNames[move.toPlace]}: ${move.amount.toLocaleString("en-US")}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-dim">
                   {move.createdAt.toLocaleDateString("en-US", { timeZone: "America/New_York" })}
                   {move.note && ` · ${move.note}`}
                 </p>

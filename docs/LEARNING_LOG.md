@@ -635,3 +635,40 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Up to 6 weeks the chart shows one bar per day; longer ranges add the days up into Monday-start weeks (a `Map`).
 - A client component can't import a file that talks to the database (that code must stay on the server), so the chart keeps its own small `shortDate`.
 - *Interview:* "The server component fetches the data, and a small client component holds the slider state with useState, so the chart redraws instantly in the browser."
+
+**Laptop layout: `lg:` breakpoints + rem (PR #26)**
+- Every page sits in one centered column: `mx-auto max-w-5xl` for the overview pages (home, machines, machine detail, money, expenses) and `max-w-md` for Riley's run and cash pages.
+- `lg:grid lg:grid-cols-2` only kicks in at 1024px and wider, so laptops get two columns (form | list, details | chart) while phones keep the same single column.
+- Tailwind sizes text and spacing in rem (relative to the root font size). Raising `html { font-size }` to 112.5% at 1280px and 125% at 1680px scales the whole app on big monitors with two lines of CSS.
+- Gotcha: CSS changes only showed after deleting `.next` (Next.js's build cache) and restarting `pnpm dev`.
+- *Interview:* "The app is mobile-first; larger screens opt into extra layout with breakpoint prefixes, and because sizing is in rem, one root font-size rule scales the whole UI on big monitors."
+
+---
+
+## 2026-12-04 · Sprint 3 Session 11: Riley's machine edit form
+
+### Boolean column with a default
+- New `machines.has_nfc` column (tap-to-pay card reader yes/no): `boolean("has_nfc").notNull().default(false)`. The migration is one line: `ALTER TABLE "machines" ADD COLUMN "has_nfc" boolean DEFAULT false NOT NULL`.
+- The default fills every existing row with "no", so the column can be NOT NULL from day one, and the live site keeps working before the new code ships. I ran it on Neon before merging, like every additive migration.
+- *Interview:* "I add NOT NULL columns with a default, so existing rows are filled in one step and the migration is safe to run before the code that uses it."
+
+### UPDATE with Drizzle
+- Saving the form (server action `updateMachine` in `src/app/machines/[id]/actions.ts`) changes one row: `db.update(machines).set({ ... }).where(eq(machines.id, id)).returning({ id: machines.id })`, which is SQL `UPDATE machines SET ... WHERE id = 'm03'`.
+- `.returning()` hands back the changed row; an empty result means the id didn't exist, so the action throws instead of silently doing nothing.
+- The server action re-checks every field (name, area, model required; status from the enum; target float whole dollars in $20 steps), because the browser can't be trusted. Machine details are settings, so editing them in place is fine; cash entries stay append-only.
+- *Interview:* "Edits to settings are plain UPDATEs with server-side validation; money stays in an append-only ledger."
+
+### Edit in place: `?edit=1` on the machine page
+- No separate edit page: the Edit button links to `/machines/m03?edit=1`. The detail page reads `searchParams`; when `edit` is `"1"` it shows `<EditMachineForm>` where the details list was, and the chart stays beside it. Cancel links back to `/machines/m03`.
+- Edit mode lives in the URL, not in React state, so the page stays a server component, the back button leaves edit mode, and a saved edit simply redirects to the plain URL.
+- *Interview:* "I put edit mode in the URL as a search param, so one server-rendered page handles view and edit with no client state."
+
+### Prefilled forms: `defaultValue` / `defaultChecked`
+- The form gets the machine from the page and starts every box with today's value (`defaultValue={machine.name}`, `defaultChecked={machine.status === status}`), so Riley only changes what she needs.
+- "Default" means the browser owns the box after that: no React state needed, and the form still posts plain FormData to the server action.
+- The `SaveButton` from the expense form got a `label` prop (`"Save machine"`), so both forms share one "Saving…" button.
+- *Interview:* "My edit forms are server-rendered with defaultValue, so they need no client state; one shared submit button handles the pending state."
+
+### Test gotcha
+- In the e2e test, `getByText("Yes")` can match both the form's Yes button and a "Yes" on a page Next.js keeps in the background. Scoping it with `page.locator("form").getByText("Yes", { exact: true })` makes it exact.
+- Dev gotcha: after changing a shared client component (SaveButton), the dev server served the old version and React showed a "hydration failed" error (server said "Save expense", browser said "Save machine"). `rm -rf .next` + restarting `pnpm dev` fixed it.

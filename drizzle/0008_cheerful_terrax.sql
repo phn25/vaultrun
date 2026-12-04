@@ -1,0 +1,1 @@
+ALTER TABLE "machines" ADD COLUMN "has_nfc" boolean DEFAULT false NOT NULL;

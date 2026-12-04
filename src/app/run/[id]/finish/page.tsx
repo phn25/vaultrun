@@ -50,7 +50,7 @@ export default async function FinishPage({
   const difference = counted - expected; // less = negative, more = positive
 
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
       <h1 className="text-2xl font-bold">Finish run</h1>
       <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
 

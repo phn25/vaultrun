@@ -74,8 +74,9 @@ export default async function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-page pb-28 text-ink">
-      <header className="border-b border-edge px-4 pt-5 pb-4">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page pb-28 text-ink sm:px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      {/* Laptop (lg): numbers and boxes left, machines right */}
+      <header className="border-b border-edge px-4 pt-5 pb-4 lg:border-b-0">
         <p className="font-wordmark text-2xl">VaultRun</p>
         <h1 className="mt-4 font-num text-4xl font-bold">{greeting}</h1>
         <p className="text-dim">{prettyDate}</p>
@@ -146,7 +147,7 @@ export default async function Home() {
       <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-page from-60% to-transparent px-4 pt-6 pb-4">
         <NextLink
           href={openRun ? `/run/${openRun.id}` : "/run/start"}
-          className="block rounded-2xl bg-go p-4 text-center font-num text-2xl font-bold text-go-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98]"
+          className="mx-auto block max-w-md rounded-2xl bg-go p-4 text-center font-num text-2xl font-bold text-go-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98]"
         >
           {openRun ? "Continue run" : "Start today"}
         </NextLink>

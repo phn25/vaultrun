@@ -2,7 +2,7 @@ import { startRun } from "../actions";
 
 export default function StartTodayPage() {
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
       <h1 className="text-2xl font-bold">Start today</h1>
 
       <form action={startRun} className="mt-6 flex max-w-sm flex-col gap-4">

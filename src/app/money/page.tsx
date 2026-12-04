@@ -68,46 +68,53 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const machineSpent = new Map(expensesByMachine.map((row) => [row.machineId ?? "none", row.total])); // "none" = no machine picked
 
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
       <NextLink href="/" className="text-sm text-dim hover:underline">
         ← Home
       </NextLink>
       <h1 className="mt-2 text-2xl font-bold">Money</h1>
       <p className="mt-1 text-sm text-dim">Revenue = ATM surcharge fees from the processor reports. Profit = revenue − expenses.</p>
 
-      <h2 className="mt-6 font-bold">By month</h2>
-      <p className="text-sm text-dim">Tap a month to see it by machine.</p>
-      <ul className="mt-2 space-y-2">
-        {months.map((key) => (
-          <li key={key}>
-            <NextLink
-              href={`/money?month=${key}`}
-              aria-current={key === picked ? "page" : undefined}
-              className={`block rounded-xl border bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route ${key === picked ? "border-route" : "border-edge"}`}
-            >
-              <span className="flex items-baseline justify-between">
-                <span className="font-semibold">{monthName(key)}</span>
-                <span className="text-sm text-dim">{(miles.get(key) ?? 0).toLocaleString()} mi</span>
-              </span>
-              <Money revenueDollars={revenue.get(key) ?? 0} spentCents={spent.get(key) ?? 0} />
-            </NextLink>
-          </li>
-        ))}
-      </ul>
+      {/* Phone: one column. Laptop (lg): months left, machines right */}
+      <div className="gap-8 lg:grid lg:grid-cols-2 lg:items-start">
+        <section>
+          <h2 className="mt-6 font-bold">By month</h2>
+          <p className="text-sm text-dim">Tap a month to see it by machine.</p>
+          <ul className="mt-2 space-y-2">
+            {months.map((key) => (
+              <li key={key}>
+                <NextLink
+                  href={`/money?month=${key}`}
+                  aria-current={key === picked ? "page" : undefined}
+                  className={`block rounded-xl border bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route ${key === picked ? "border-route" : "border-edge"}`}
+                >
+                  <span className="flex items-baseline justify-between">
+                    <span className="font-semibold">{monthName(key)}</span>
+                    <span className="text-sm text-dim">{(miles.get(key) ?? 0).toLocaleString()} mi</span>
+                  </span>
+                  <Money revenueDollars={revenue.get(key) ?? 0} spentCents={spent.get(key) ?? 0} />
+                </NextLink>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <h2 className="mt-6 font-bold">By machine, {monthName(picked)}</h2>
-      <ul className="mt-2 overflow-hidden rounded-xl border border-edge bg-panel">
-        {machineRows.map((m) => (
-          <li key={m.id} className="border-t border-edge px-3 py-2 first:border-t-0">
-            <span className="font-semibold">{m.name}</span>
-            <Money revenueDollars={machineRevenue.get(m.id) ?? 0} spentCents={machineSpent.get(m.id) ?? 0} />
-          </li>
-        ))}
-        <li className="border-t border-edge px-3 py-2">
-          <span className="font-semibold">Not tied to a machine</span>
-          <span className="block text-sm text-dim">Fuel, supplies and other costs: {dollars(machineSpent.get("none") ?? 0)}</span>
-        </li>
-      </ul>
+        <section>
+          <h2 className="mt-6 font-bold">By machine, {monthName(picked)}</h2>
+          <ul className="mt-2 overflow-hidden rounded-xl border border-edge bg-panel">
+            {machineRows.map((m) => (
+              <li key={m.id} className="border-t border-edge px-3 py-2 first:border-t-0">
+                <span className="font-semibold">{m.name}</span>
+                <Money revenueDollars={machineRevenue.get(m.id) ?? 0} spentCents={machineSpent.get(m.id) ?? 0} />
+              </li>
+            ))}
+            <li className="border-t border-edge px-3 py-2">
+              <span className="font-semibold">Not tied to a machine</span>
+              <span className="block text-sm text-dim">Fuel, supplies and other costs: {dollars(machineSpent.get("none") ?? 0)}</span>
+            </li>
+          </ul>
+        </section>
+      </div>
     </main>
   );
 }

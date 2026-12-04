@@ -56,123 +56,128 @@ export default async function ExpensesPage() {
   const byArea = Map.groupBy(machineRows, (machine) => machine.area);
 
   return (
-    <main className="min-h-screen bg-page px-4 pt-5 pb-10 text-ink">
-      <div className="mx-auto w-full max-w-sm">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page px-4 pt-5 pb-10 text-ink sm:px-8">
+      <div className="mx-auto w-full max-w-sm lg:max-w-none">
         <NextLink href="/" className="text-dim underline">
           ← Home
         </NextLink>
         <h1 className="mt-3 font-num text-4xl font-bold">Expenses</h1>
 
-        <form action={addExpense} className="mt-5 flex flex-col gap-4">
-          <label className="flex flex-col gap-1">
-            <span className="font-bold">Date</span>
-            <input
-              name="date"
-              type="date"
-              defaultValue={today}
-              max={today}
-              required
-              className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink [color-scheme:dark]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1">
-            <span className="font-bold">Paid to</span>
-            <input
-              name="vendor"
-              required
-              maxLength={80}
-              placeholder="Store or company"
-              className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1">
-            <span className="font-bold">Amount</span>
-            {/* "$" sits in front of the box; the box itself always starts empty */}
-            <span className="flex items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
-              <span className="pl-3 font-num text-2xl text-dim">$</span>
+        {/* Phone: one column. Laptop (lg): form left, this month + latest right */}
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+          <form action={addExpense} className="mt-5 flex flex-col gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Date</span>
               <input
-                name="amount"
-                type="text"
-                inputMode="decimal"
-                pattern="\d+(\.\d{1,2})?"
-                title="Dollars and cents, like 34.99"
+                name="date"
+                type="date"
+                defaultValue={today}
+                max={today}
                 required
-                className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+                className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink [color-scheme:dark]"
               />
-            </span>
-          </label>
+            </label>
 
-          <fieldset>
-            <legend className="mb-1 font-bold">Category</legend>
-            {/* No color on the picked one: in this app, color only means machine status */}
-            <div className="grid grid-cols-2 gap-2">
-              {expenseCategoryEnum.enumValues.map((category) => (
-                <label
-                  key={category}
-                  className="rounded-lg border border-edge bg-panel p-3 text-center text-lg has-checked:border-ink has-checked:bg-edge has-checked:font-bold has-checked:ring-1 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-route"
-                >
-                  <input type="radio" name="category" value={category} required className="sr-only" />
-                  {categoryNames[category]}
-                </label>
-              ))}
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Paid to</span>
+              <input
+                name="vendor"
+                required
+                maxLength={80}
+                placeholder="Store or company"
+                className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Amount</span>
+              {/* "$" sits in front of the box; the box itself always starts empty */}
+              <span className="flex items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
+                <span className="pl-3 font-num text-2xl text-dim">$</span>
+                <input
+                  name="amount"
+                  type="text"
+                  inputMode="decimal"
+                  pattern="\d+(\.\d{1,2})?"
+                  title="Dollars and cents, like 34.99"
+                  required
+                  className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+                />
+              </span>
+            </label>
+
+            <fieldset>
+              <legend className="mb-1 font-bold">Category</legend>
+              {/* No color on the picked one: in this app, color only means machine status */}
+              <div className="grid grid-cols-2 gap-2">
+                {expenseCategoryEnum.enumValues.map((category) => (
+                  <label
+                    key={category}
+                    className="rounded-lg border border-edge bg-panel p-3 text-center text-lg has-checked:border-ink has-checked:bg-edge has-checked:font-bold has-checked:ring-1 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-route"
+                  >
+                    <input type="radio" name="category" value={category} required className="sr-only" />
+                    {categoryNames[category]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Machine (optional)</span>
+              <select name="machineId" className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink">
+                <option value="">No machine</option>
+                {[...byArea].map(([area, list]) => (
+                  <optgroup key={area} label={area}>
+                    {list.map((machine) => (
+                      <option key={machine.id} value={machine.id}>
+                        {machine.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Note (optional)</span>
+              <input
+                name="note"
+                placeholder="What it was for"
+                className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
+              />
+            </label>
+
+            <SaveButton />
+          </form>
+
+          <section className="lg:mt-5">
+            <div className="mt-8 rounded-xl border border-edge bg-panel px-3 py-2 lg:mt-0">
+              <p className="font-num text-3xl font-bold tabular-nums">{dollars(spentThisMonth)}</p>
+              <p className="text-sm text-dim">Spent in {monthName}</p>
             </div>
-          </fieldset>
 
-          <label className="flex flex-col gap-1">
-            <span className="font-bold">Machine (optional)</span>
-            <select name="machineId" className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink">
-              <option value="">No machine</option>
-              {[...byArea].map(([area, list]) => (
-                <optgroup key={area} label={area}>
-                  {list.map((machine) => (
-                    <option key={machine.id} value={machine.id}>
-                      {machine.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1">
-            <span className="font-bold">Note (optional)</span>
-            <input
-              name="note"
-              placeholder="What it was for"
-              className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
-            />
-          </label>
-
-          <SaveButton />
-        </form>
-
-        <div className="mt-8 rounded-xl border border-edge bg-panel px-3 py-2">
-          <p className="font-num text-3xl font-bold tabular-nums">{dollars(spentThisMonth)}</p>
-          <p className="text-sm text-dim">Spent in {monthName}</p>
+            <h2 className="mt-6 font-num text-2xl font-bold">Latest expenses</h2>
+            {latest.length === 0 ? (
+              <p className="mt-2 text-dim">No expenses yet. Your latest ones show here.</p>
+            ) : (
+              <ul className="mt-2 overflow-hidden rounded-xl border border-edge bg-panel">
+                {latest.map((expense) => (
+                  <li key={expense.id} className="border-t border-edge px-4 py-3 first:border-t-0">
+                    <p className="flex justify-between gap-3">
+                      <span className="min-w-0 truncate font-bold">{expense.vendor}</span>
+                      <span className="font-num text-xl font-semibold tabular-nums">{dollars(expense.amountCents)}</span>
+                    </p>
+                    <p className="truncate text-sm text-dim">
+                      {[categoryNames[expense.category], shortDate(expense.date), expense.machineName, expense.note]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
-
-        <h2 className="mt-6 font-num text-2xl font-bold">Latest expenses</h2>
-        {latest.length === 0 ? (
-          <p className="mt-2 text-dim">No expenses yet. Your latest ones show here.</p>
-        ) : (
-          <ul className="mt-2 overflow-hidden rounded-xl border border-edge bg-panel">
-            {latest.map((expense) => (
-              <li key={expense.id} className="border-t border-edge px-4 py-3 first:border-t-0">
-                <p className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate font-bold">{expense.vendor}</span>
-                  <span className="font-num text-xl font-semibold tabular-nums">{dollars(expense.amountCents)}</span>
-                </p>
-                <p className="truncate text-sm text-dim">
-                  {[categoryNames[expense.category], shortDate(expense.date), expense.machineName, expense.note]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </main>
   );

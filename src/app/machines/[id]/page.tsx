@@ -37,23 +37,26 @@ export default async function MachineDetailPage({
     .orderBy(dailyTransactions.date);
 
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
       <NextLink href="/machines" className="text-sm text-dim hover:underline">
         ← All machines
       </NextLink>
       <h1 className="mt-2 text-2xl font-bold">{machine.name}</h1>
 
-      <dl className="mt-4 max-w-xl divide-y divide-edge rounded-lg border border-edge bg-panel">
-        <Row label="Status" value={statusLabels[machine.status]} />
-        <Row label="Area" value={machine.area} />
-        <Row label="Model" value={machine.model} />
-        <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
-        <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
-        <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
-        <Row label="Machine ID" value={machine.id} />
-      </dl>
+      {/* Phone: one column. Laptop (lg): details left, chart right */}
+      <div className="mt-4 gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+        <dl className="divide-y divide-edge rounded-lg border border-edge bg-panel">
+          <Row label="Status" value={statusLabels[machine.status]} />
+          <Row label="Area" value={machine.area} />
+          <Row label="Model" value={machine.model} />
+          <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
+          <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
+          <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
+          <Row label="Machine ID" value={machine.id} />
+        </dl>
 
-      <WithdrawalsChart days={days} />
+        <WithdrawalsChart days={days} />
+      </div>
     </main>
   );
 }

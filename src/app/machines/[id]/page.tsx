@@ -8,15 +8,20 @@ import { db } from "@/db";
 import { dailyTransactions, machines } from "@/db/schema";
 
 import { lastLoads, lastLoadText } from "../last-load";
+import { EditMachineForm } from "./EditMachineForm";
 import { WithdrawalsChart } from "./WithdrawalsChart";
 
 export default async function MachineDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }) {
   await connection(); // wait for a real visitor, so data is always fresh
   const { id } = await params; // "m03" when the URL is /machines/m03
+  const { edit } = await searchParams; // "1" when the URL ends in ?edit=1
+  const editing = edit === "1"; // true = show the form instead of the details
 
   // SQL: SELECT * FROM machines WHERE id = 'm03'
   const [machine] = await db.select().from(machines).where(eq(machines.id, id));
@@ -41,19 +46,34 @@ export default async function MachineDetailPage({
       <NextLink href="/machines" className="text-sm text-dim hover:underline">
         ← All machines
       </NextLink>
-      <h1 className="mt-2 text-2xl font-bold">{machine.name}</h1>
+      <div className="mt-2 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">{editing ? `Edit ${machine.name}` : machine.name}</h1>
+        {!editing && (
+          <NextLink
+            href={`/machines/${machine.id}?edit=1`}
+            className="rounded-lg border border-edge bg-panel px-4 py-2 font-bold hover:bg-edge focus-visible:outline-3 focus-visible:outline-route"
+          >
+            Edit
+          </NextLink>
+        )}
+      </div>
 
-      {/* Phone: one column. Laptop (lg): details left, chart right */}
+      {/* Phone: one column. Laptop (lg): details (or the edit form) left, chart right */}
       <div className="mt-4 gap-6 lg:grid lg:grid-cols-2 lg:items-start">
-        <dl className="divide-y divide-edge rounded-lg border border-edge bg-panel">
-          <Row label="Status" value={statusLabels[machine.status]} />
-          <Row label="Area" value={machine.area} />
-          <Row label="Model" value={machine.model} />
-          <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
-          <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
-          <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
-          <Row label="Machine ID" value={machine.id} />
-        </dl>
+        {editing ? (
+          <EditMachineForm machine={machine} />
+        ) : (
+          <dl className="divide-y divide-edge rounded-lg border border-edge bg-panel">
+            <Row label="Status" value={statusLabels[machine.status]} />
+            <Row label="Area" value={machine.area} />
+            <Row label="Model" value={machine.model} />
+            <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
+            <Row label="Tap to pay (NFC)" value={machine.hasNfc ? "Yes" : "No"} />
+            <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
+            <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
+            <Row label="Machine ID" value={machine.id} />
+          </dl>
+        )}
 
         <WithdrawalsChart days={days} />
       </div>

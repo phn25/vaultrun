@@ -10,6 +10,7 @@ export const machines = pgTable("machines", {
   area: text("area").notNull(), // neighborhood; open list, so plain text
   model: text("model").notNull(), // real-world equipment; open list
   serialNumber: text("serial_number"), // from the machine's label; blank until Riley adds it
+  hasNfc: boolean("has_nfc").notNull().default(false), // tap-to-pay card reader? existing rows start as "no"
   status: statusEnum("status").notNull().default("active"),
   targetFloat: integer("target_float").notNull(), // whole dollars
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

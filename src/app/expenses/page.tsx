@@ -2,12 +2,12 @@ import { desc, eq, gte } from "drizzle-orm";
 import NextLink from "next/link";
 import { connection } from "next/server";
 
+import { SaveButton } from "@/components/SaveButton";
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, machines, type ExpenseCategory } from "@/db/schema";
 
 import { addExpense } from "./actions";
 import { dollars } from "./money";
-import { SaveButton } from "./SaveButton";
 
 // Words for each category, shown on the buttons and in the list
 const categoryNames: Record<ExpenseCategory, string> = {

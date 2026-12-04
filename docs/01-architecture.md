@@ -44,4 +44,10 @@ There are two because real machine locations and cash amounts must never be publ
 
 ## Status
 
-Built so far: Next.js app, `/machines` page, Postgres in Docker, Drizzle schema + seed. The queue, worker, AI and S3 are planned.
+Updated Dec 4, 2026 (end of Sprint 3). Built and live on the demo:
+
+- **Pages:** home dashboard, machines list and machine page (withdrawals chart, last load, edit in place), the run flow (`/run/start`, then bank stop and machine loads on `/run/[id]`, then `/run/[id]/finish`), cash at home (`/cash`), expenses (`/expenses`) and money (`/money`: revenue, expenses, profit and miles per month and per machine).
+- **Database tables:** `machines`, `daily_transactions`, `bank_accounts`, `runs`, `cash_moves` (an append-only ledger: a correction is a new row, never an edit) and `expenses`, managed with Drizzle migrations.
+- **Tests:** Playwright end-to-end tests on a phone-sized screen, run by GitHub Actions on every pull request against a throwaway Postgres.
+
+Planned: the queue, worker, AI and S3 (starting with receipt scanning in Sprint 4), then login and AWS.

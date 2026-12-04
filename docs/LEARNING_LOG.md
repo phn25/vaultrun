@@ -601,3 +601,37 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 ### Playwright, two more notes (Dec 4)
 - 4 tests: home opens; start a run then cancel it; a full run (start → bank stop → load a machine → finish with a matching count); log an expense. The run tests close their own run at the end (cancel or finish).
 - Names match on part of the text: `name: "Save"` also found **Save withdrawal**. Narrow it down to one area first: `getByRole("listitem").filter({ hasText: "Machine 01" }).getByRole("button", { name: "Save" })`.
+
+---
+
+## 2026-12-04 (afternoon): last load per machine + Money page (Sprint 3 closes)
+
+**What we built:** 6 months of fake past runs in the seed, each machine's **last load** on `/machines` and `/machines/[id]`, and a **Money** page (`/money`) with revenue, expenses, profit and miles per month, and per machine for a picked month.
+
+**Seed with `returning()`**
+- `db.insert(runs).values(...).returning({ id: runs.id })` hands back the new row's id, so the run's cash moves can point at it.
+- The fake runs write the same moves the app writes (bank → run, then run → machine), so every page reads them the normal way.
+- *Interview:* "My seed builds realistic history through the same ledger rows the app writes, so the demo exercises the real queries."
+
+**CASE WHEN (a signed sum)**
+- `sum(case when to_place = 'machine' then amount else -amount end)` adds money going into a machine and subtracts money coming back out (a fix or a cancel).
+- Grouped per machine per run, newest first: the first row with more than $0 is the machine's last load. A cancelled run adds up to $0, so it drops out by itself.
+- *Interview:* "Because the ledger is append-only, a balance is a signed sum: CASE WHEN turns direction into a plus or minus sign."
+
+**Promise.all**
+- The Money page asks Postgres 6 questions. `await Promise.all([...])` sends them all at once and waits for every answer, instead of one after another.
+- Like putting 6 orders in at the counter together instead of waiting for each one before ordering the next.
+- *Interview:* "Independent queries run in parallel with Promise.all, so the page waits for the slowest one, not the sum of all."
+
+**Computed value (profit)**
+- Profit = revenue − expenses, worked out every time the page loads, never saved in a column.
+- A stored total could go stale when an expense is added; a computed one can't disagree with its inputs.
+- Revenue = ATM surcharge fees (whole dollars), expenses are in cents, so profit is done in cents: `revenue * 100 − expenses`.
+- *Interview:* "I don't store derived numbers like profit; I compute them from the source rows so there's one source of truth."
+
+**useState + a range slider (withdrawals chart)**
+- The machine page's chart is now a client component (`"use client"`, `WithdrawalsChart.tsx`): the server fetches every day once and hands the list over; the browser groups it.
+- `const [weeks, setWeeks] = useState(12)` is a value React remembers. Dragging the `<input type="range">` calls `setWeeks`, and React redraws the bars with no trip to the server.
+- Up to 6 weeks the chart shows one bar per day; longer ranges add the days up into Monday-start weeks (a `Map`).
+- A client component can't import a file that talks to the database (that code must stay on the server), so the chart keeps its own small `shortDate`.
+- *Interview:* "The server component fetches the data, and a small client component holds the slider state with useState, so the chart redraws instantly in the browser."

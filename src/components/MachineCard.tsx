@@ -1,5 +1,6 @@
 import NextLink from "next/link";
 
+import { lastLoadText, type LastLoad } from "@/app/machines/last-load";
 import type { Machine, MachineStatus } from "@/db/schema";
 
 const statusStyles: Record<MachineStatus, string> = {
@@ -14,7 +15,7 @@ export const statusLabels: Record<MachineStatus, string> = {
   offline: "Offline",
 };
 
-export function MachineCard({ machine }: { machine: Machine }) {
+export function MachineCard({ machine, lastLoad }: { machine: Machine; lastLoad?: LastLoad }) {
   return (
     <NextLink
       href={`/machines/${machine.id}`}
@@ -31,6 +32,9 @@ export function MachineCard({ machine }: { machine: Machine }) {
       </p>
       <p className="mt-3 text-sm">
         Target float: <span className="font-medium">${machine.targetFloat.toLocaleString()}</span>
+      </p>
+      <p className="mt-1 text-sm">
+        Last load: <span className="font-medium">{lastLoadText(lastLoad)}</span>
       </p>
     </NextLink>
   );

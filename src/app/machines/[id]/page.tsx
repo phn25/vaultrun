@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -6,6 +6,9 @@ import { connection } from "next/server";
 import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
 import { dailyTransactions, machines } from "@/db/schema";
+
+import { lastLoads, lastLoadText } from "../last-load";
+import { WithdrawalsChart } from "./WithdrawalsChart";
 
 export default async function MachineDetailPage({
   params,
@@ -22,15 +25,16 @@ export default async function MachineDetailPage({
     notFound(); // show the 404 page
   }
 
-  // SQL: SELECT week, SUM(withdrawal_amount) FROM daily_transactions
-  //      WHERE machine_id = 'm03' GROUP BY week ORDER BY week
-  const week = sql<string>`date_trunc('week', ${dailyTransactions.date})::date`; // the Monday of that day's week
-  const weeks = await db
-    .select({ week, total: sql<number>`sum(${dailyTransactions.withdrawalAmount})::int` })
+  const loads = await lastLoads(); // every machine's last load; we show this one's
+
+  // SQL: SELECT date, withdrawal_amount FROM daily_transactions
+  //      WHERE machine_id = 'm03' ORDER BY date
+  // The server fetches every day once; the chart (in the browser) groups them for the slider
+  const days = await db
+    .select({ date: dailyTransactions.date, amount: dailyTransactions.withdrawalAmount })
     .from(dailyTransactions)
     .where(eq(dailyTransactions.machineId, id))
-    .groupBy(week)
-    .orderBy(week);
+    .orderBy(dailyTransactions.date);
 
   return (
     <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
@@ -39,16 +43,17 @@ export default async function MachineDetailPage({
       </NextLink>
       <h1 className="mt-2 text-2xl font-bold">{machine.name}</h1>
 
-      <dl className="mt-4 divide-y divide-edge rounded-lg border border-edge bg-panel">
+      <dl className="mt-4 max-w-xl divide-y divide-edge rounded-lg border border-edge bg-panel">
         <Row label="Status" value={statusLabels[machine.status]} />
         <Row label="Area" value={machine.area} />
         <Row label="Model" value={machine.model} />
         <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
         <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
+        <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
         <Row label="Machine ID" value={machine.id} />
       </dl>
 
-      <WithdrawalsChart weeks={weeks} />
+      <WithdrawalsChart days={days} />
     </main>
   );
 }
@@ -60,35 +65,5 @@ function Row({ label, value }: { label: string; value: string }) {
       <dt className="text-dim">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
-  );
-}
-
-// Bar chart made of plain divs: each bar's height = that week's total ÷ the biggest week
-function WithdrawalsChart({ weeks }: { weeks: { week: string; total: number }[] }) {
-  if (weeks.length === 0) {
-    return <p className="mt-6 text-sm text-dim">No withdrawals yet.</p>;
-  }
-
-  const biggest = Math.max(...weeks.map((w) => w.total));
-
-  return (
-    <section className="mt-6 rounded-lg border border-edge bg-panel p-3">
-      <h2 className="text-sm font-semibold">Withdrawals per week</h2>
-      <div className="mt-3 flex h-40 items-end gap-0.5">
-        {weeks.map((w) => (
-          <div
-            key={w.week}
-            title={`Week of ${w.week}: $${w.total.toLocaleString()}`}
-            className="flex-1 rounded-t bg-route"
-            style={{ height: `${(w.total / biggest) * 100}%` }}
-          />
-        ))}
-      </div>
-      <div className="mt-1 flex justify-between text-xs text-dim">
-        <span>{weeks[0].week}</span>
-        <span>{weeks[weeks.length - 1].week}</span>
-      </div>
-      <p className="mt-2 text-xs text-dim">Biggest week: ${biggest.toLocaleString()}</p>
-    </section>
   );
 }

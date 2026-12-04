@@ -34,7 +34,7 @@ export default async function CashPage() {
   const mainAccount = accounts.find((account) => account.isMain);
 
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
       <NextLink href="/" className="text-sm text-dim underline">
         ← Home
       </NextLink>

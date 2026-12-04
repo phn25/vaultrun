@@ -75,6 +75,19 @@
 
 /* Every theme is dark, so native controls (date picker, dropdown lists, scrollbars)
    and the area a phone shows when you over-scroll should be dark too */
+/* Big screens: grow everything a little. Tailwind sizes are in rem (= the root font size),
+   so one number here scales text, spacing and boxes together */
+@media (min-width: 1280px) {
+  html {
+    font-size: 112.5%; /* 18px instead of 16px */
+  }
+}
+@media (min-width: 1680px) {
+  html {
+    font-size: 125%; /* 20px */
+  }
+}
+
 html {
   color-scheme: dark;
   background: var(--page);

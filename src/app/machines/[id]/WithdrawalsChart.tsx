@@ -23,13 +23,13 @@ export function WithdrawalsChart({ days }: { days: Day[] }) {
   }
 
   return (
-    <section className="mt-6 max-w-xl rounded-lg border border-edge bg-panel p-3">
+    <section className="mt-6 rounded-lg border border-edge bg-panel p-3 lg:mt-0">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">Withdrawals per {unit}</h2>
         <span className="font-num text-lg font-semibold">${total.toLocaleString()}</span>
       </div>
 
-      <div className="mt-3 flex h-28 items-end gap-1">
+      <div className="mt-3 flex h-28 items-end gap-1 lg:h-44">
         {bars.map((bar) => (
           <div
             key={bar.start}

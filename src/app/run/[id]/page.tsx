@@ -84,7 +84,7 @@ export default async function RunPage({
       .filter((move) => move.fromPlace === "run" && move.toPlace === "home")
       .reduce((total, move) => total + move.amount, 0);
     return (
-      <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+      <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
         <h1 className="text-2xl font-bold">Run complete</h1>
         <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
         <dl className="mt-6 grid max-w-sm grid-cols-2 gap-y-2">
@@ -105,7 +105,7 @@ export default async function RunPage({
   // A cancelled run only shows why (every amount was already put back)
   if (run.status === "cancelled") {
     return (
-      <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+      <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
         <h1 className="text-2xl font-bold">Run cancelled</h1>
         <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
         <p className="mt-4 max-w-sm">Every amount was put back where it came from. Nothing was deleted.</p>
@@ -118,7 +118,7 @@ export default async function RunPage({
   }
 
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
       <h1 className="text-2xl font-bold">Run on {run.date}</h1>
       <p className="mt-1 text-sm text-dim">Starting odometer: {run.startOdometer}</p>
 

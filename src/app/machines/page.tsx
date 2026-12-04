@@ -13,7 +13,7 @@ export default async function MachinesPage() {
   const loads = await lastLoads(); // each machine's last load, from the cash moves
 
   return (
-    <main className="min-h-screen bg-page p-4 text-ink sm:p-8">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
       <NextLink href="/" className="text-sm text-dim hover:underline">
         ← Home
       </NextLink>

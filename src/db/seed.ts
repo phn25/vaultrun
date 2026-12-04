@@ -53,13 +53,15 @@ function fakeDailyTransactions() {
   return rows;
 }
 
+// The date a number of days back: daysAgo(2) → "2026-12-02"
+function daysAgo(days: number) {
+  const day = new Date();
+  day.setDate(day.getDate() - days);
+  return day.toISOString().slice(0, 10);
+}
+
 // A few fake expenses (amounts in cents), dated a few days back so the demo list isn't empty
 function fakeExpenses() {
-  const daysAgo = (days: number) => {
-    const day = new Date();
-    day.setDate(day.getDate() - days);
-    return day.toISOString().slice(0, 10); // "2026-12-01"
-  };
   const rows: (typeof expenses.$inferInsert)[] = [
     { date: daysAgo(2), vendor: "Demo Auto Parts", amountCents: 3499, category: "parts", machineId: "m03", note: "Receipt printer roller" },
     { date: daysAgo(4), vendor: "Demo Gas", amountCents: 4215, category: "fuel" },
@@ -67,6 +69,27 @@ function fakeExpenses() {
     { date: daysAgo(15), vendor: "Demo Office Supply", amountCents: 2399, category: "supplies", note: "Receipt paper, 12 rolls" },
   ];
   return rows;
+}
+
+// Fake past runs: one every 3 days for 6 months, North and South taking turns.
+// Each run: withdraw at the main account, load every machine in the area that isn't offline, drive 25–60 miles.
+function fakeRuns() {
+  const list = [];
+  let odometer = 41000; // the fake car's odometer 6 months ago
+  let area = "North";
+
+  for (let days = 180; days >= 3; days -= 3) {
+    const loads = fakeMachines
+      .filter((m) => m.area === area && m.status !== "offline")
+      .map((m) => ({ machineId: m.id, amount: 1000 * (3 + Math.floor(Math.random() * 5)) })); // $3,000 to $7,000, whole thousands like Riley
+    const miles = 25 + Math.floor(Math.random() * 36); // 25 to 60 miles
+
+    list.push({ date: daysAgo(days), startOdometer: odometer, endOdometer: odometer + miles, loads });
+
+    odometer += miles + Math.floor(Math.random() * 120); // plus everyday driving between runs
+    area = area === "North" ? "South" : "North"; // the other area next time
+  }
+  return list;
 }
 
 // Fake data only. Real names, locations and cash never go in this repo.
@@ -79,7 +102,8 @@ async function main() {
   await db.delete(machines); // start clean so the seed can be re-run
   await db.delete(bankAccounts);
 
-  await db.insert(bankAccounts).values(fakeBankAccounts);
+  const accounts = await db.insert(bankAccounts).values(fakeBankAccounts).returning(); // returning() gives back the saved rows, with their ids
+  const mainAccount = accounts.find((account) => account.isMain)!;
   console.log(`Seeded ${fakeBankAccounts.length} bank accounts`);
 
   await db.insert(machines).values(fakeMachines);
@@ -92,6 +116,23 @@ async function main() {
   const expenseRows = fakeExpenses();
   await db.insert(expenses).values(expenseRows);
   console.log(`Seeded ${expenseRows.length} expenses`);
+
+  const pastRuns = fakeRuns();
+  for (const run of pastRuns) {
+    const [saved] = await db
+      .insert(runs)
+      .values({ date: run.date, startOdometer: run.startOdometer, endOdometer: run.endOdometer, countedLeftover: 0, status: "finished" })
+      .returning({ id: runs.id });
+
+    // Same cash moves the app writes: bank → run once, then run → machine per load
+    const total = run.loads.reduce((sum, load) => sum + load.amount, 0);
+    const moves: (typeof cashMoves.$inferInsert)[] = [
+      { fromPlace: "bank", toPlace: "run", amount: total, runId: saved.id, bankAccountId: mainAccount.id },
+      ...run.loads.map((load) => ({ fromPlace: "run" as const, toPlace: "machine" as const, amount: load.amount, runId: saved.id, machineId: load.machineId })),
+    ];
+    await db.insert(cashMoves).values(moves);
+  }
+  console.log(`Seeded ${pastRuns.length} past runs`);
 
   await db.$client.end(); // close the connection so the script exits
 }

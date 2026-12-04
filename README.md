@@ -6,10 +6,11 @@ A phone-first web app for a small ATM business (about 14 machines). It tracks ca
 
 ## What works today
 
-- **Machines:** list grouped by area, a detail page per machine with a weekly withdrawals chart.
+- **Machines:** list grouped by area, a detail page per machine with a weekly withdrawals chart. Each machine shows its last load.
 - **Runs:** start a run (odometer + cash from home), withdraw from the bank, load machines, finish with a leftover-cash check. Only one run can be open at a time.
 - **Cash ledger:** every dollar is a move between places (home, bank, run, machine). Rows are never edited or deleted: a correction or a cancelled run adds new rows that reverse the old ones.
 - **Cash at home** and **expenses** pages, plus a home dashboard (miles, machine problems, expenses this month).
+- **Money:** revenue (ATM surcharge fees), expenses, profit and miles for the last 6 months, and per machine for a picked month.
 
 ## Tech stack
 

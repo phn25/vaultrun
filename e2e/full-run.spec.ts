@@ -45,4 +45,8 @@ test("full run: bank stop, two machine stops, finish", async ({ page }) => {
 
   // 5. The summary shows the run is done
   await expect(page.getByRole("heading", { name: "Run complete" })).toBeVisible();
+
+  // 6. Machine 01's page shows today's $3,000 as its last load
+  await page.goto("/machines/m01");
+  await expect(page.getByText("Last load").locator("..")).toContainText("$3,000 on");
 });

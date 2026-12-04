@@ -1,5 +1,5 @@
 import { db } from "./index";
-import { bankAccounts, cashMoves, dailyTransactions, machines, runs } from "./schema";
+import { bankAccounts, cashMoves, dailyTransactions, expenses, machines, runs } from "./schema";
 
 // The 14 fake machines (moved here from src/data/machines.ts)
 const fakeMachines: (typeof machines.$inferInsert)[] = [
@@ -53,9 +53,26 @@ function fakeDailyTransactions() {
   return rows;
 }
 
+// A few fake expenses (amounts in cents), dated a few days back so the demo list isn't empty
+function fakeExpenses() {
+  const daysAgo = (days: number) => {
+    const day = new Date();
+    day.setDate(day.getDate() - days);
+    return day.toISOString().slice(0, 10); // "2026-12-01"
+  };
+  const rows: (typeof expenses.$inferInsert)[] = [
+    { date: daysAgo(2), vendor: "Demo Auto Parts", amountCents: 3499, category: "parts", machineId: "m03", note: "Receipt printer roller" },
+    { date: daysAgo(4), vendor: "Demo Gas", amountCents: 4215, category: "fuel" },
+    { date: daysAgo(9), vendor: "Demo ATM Service", amountCents: 18500, category: "repairs", machineId: "m10", note: "Card reader fixed" },
+    { date: daysAgo(15), vendor: "Demo Office Supply", amountCents: 2399, category: "supplies", note: "Receipt paper, 12 rolls" },
+  ];
+  return rows;
+}
+
 // Fake data only. Real names, locations and cash never go in this repo.
 async function main() {
   // Delete children first: a row that points at another table goes before it (foreign key)
+  await db.delete(expenses); // points at machines
   await db.delete(cashMoves); // points at runs, machines and bank accounts
   await db.delete(runs); // also clears test runs typed on the demo
   await db.delete(dailyTransactions);
@@ -71,6 +88,10 @@ async function main() {
   const transactions = fakeDailyTransactions();
   await db.insert(dailyTransactions).values(transactions);
   console.log(`Seeded ${transactions.length} daily transactions`);
+
+  const expenseRows = fakeExpenses();
+  await db.insert(expenses).values(expenseRows);
+  console.log(`Seeded ${expenseRows.length} expenses`);
 
   await db.$client.end(); // close the connection so the script exits
 }

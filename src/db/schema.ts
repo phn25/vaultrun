@@ -82,3 +82,25 @@ export const cashMoves = pgTable(
 );
 
 export type CashMove = typeof cashMoves.$inferSelect;
+
+// Fixed list of expense kinds (the accountant groups them this way)
+export const expenseCategoryEnum = pgEnum("expense_category", ["parts", "repairs", "supplies", "fuel"]);
+
+// One row per business purchase. Money in cents: receipts have cents ($34.99 is stored as 3499)
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: serial("id").primaryKey(),
+    date: date("date").notNull(), // the day she paid, "2026-12-03"
+    vendor: text("vendor").notNull(), // who she paid, "AutoZone"
+    amountCents: integer("amount_cents").notNull(), // whole cents, always more than 0
+    category: expenseCategoryEnum("category").notNull(),
+    machineId: text("machine_id").references(() => machines.id), // optional: the machine it was for
+    note: text("note"), // optional
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("expense_amount_positive", sql`${table.amountCents} > 0`)],
+);
+
+export type Expense = typeof expenses.$inferSelect;
+export type ExpenseCategory = Expense["category"];

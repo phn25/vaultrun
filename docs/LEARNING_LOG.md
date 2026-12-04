@@ -539,3 +539,28 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Guard check: a deposit can't be bigger than the cash at home.
 - Home shows Cash at home with a "Move cash →" link.
 - *Interview:* "Every balance in the app is a sum over one ledger table, so a bank withdrawal straight to home is just one more row with no run attached."
+
+---
+
+## 2026-12-03 · Sprint 3 Session 8: expense form
+
+### Design brief first (`/impeccable shape`)
+- Before any code, `/impeccable shape` interviewed me (machine field, list, fixes) and wrote a design brief: who uses the screen and when, the fields and their rules, what she sees while saving, when empty, with long text. Saved in `docs/design/expenses-brief.md`.
+- The brief settled small choices up front: amount box with `$` in front that always starts empty, four category buttons with none picked and no color (color only means machine status), month total + the 10 latest expenses, no editing yet.
+- *Interview:* "I shape a screen with a short design brief first, so the code answers agreed questions instead of guesses."
+
+### Money stored in cents
+- Receipts have cents, and decimal math in code is inexact (0.1 + 0.2 = 0.30000000000000004). So `expenses.amount_cents` is an integer: $42.17 is stored as 4217.
+- `toCents("42.17")` splits the text at the dot instead of multiplying decimals; `dollars(4217)` turns it back into "$42.17" for the screen.
+- A check constraint (`amount_cents > 0`) makes the database refuse $0 or less. Cash moves stay whole dollars ($20 bills only).
+- *Interview:* "I store money as integer cents, never floats, so totals are exact to the cent."
+
+### Left join
+- The list shows each expense with its machine's name. `leftJoin(machines, …)` keeps every expense; when there's no machine, the name comes back empty. An inner join would have hidden general costs like fuel.
+- *Interview:* "I list expenses with a LEFT JOIN to machines, so general costs still appear and repair costs carry their machine's name."
+
+### Client component + `useFormStatus`
+- Pages are server components: built on the server, sent as finished HTML. A button that changes while you wait has to run in the browser, so `SaveButton.tsx` starts with `"use client"`.
+- `useFormStatus()` is a React hook that tells the button its form is being sent (`pending`). The button shows "Saving…" and is disabled, so a second tap on a slow phone can't save the same expense twice.
+- Only the button is a client component; the page and its database queries stay on the server.
+- *Interview:* "I keep pages as server components and make only the interactive piece a client component, here a submit button that locks itself with useFormStatus."

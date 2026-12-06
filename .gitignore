@@ -49,3 +49,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Receipt files saved on this computer while testing (the demo keeps them in Vercel Blob)
+/.receipts/

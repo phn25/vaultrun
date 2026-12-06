@@ -98,6 +98,7 @@ export const expenses = pgTable(
     category: expenseCategoryEnum("category").notNull(),
     machineId: text("machine_id").references(() => machines.id), // optional: the machine it was for
     note: text("note"), // optional
+    receiptPath: text("receipt_path"), // optional: where the receipt file is kept, "receipts/1f0c….jpg"
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [check("expense_amount_positive", sql`${table.amountCents} > 0`)],

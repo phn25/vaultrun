@@ -672,3 +672,33 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 ### Test gotcha
 - In the e2e test, `getByText("Yes")` can match both the form's Yes button and a "Yes" on a page Next.js keeps in the background. Scoping it with `page.locator("form").getByText("Yes", { exact: true })` makes it exact.
 - Dev gotcha: after changing a shared client component (SaveButton), the dev server served the old version and React showed a "hydration failed" error (server said "Save expense", browser said "Save machine"). `rm -rf .next` + restarting `pnpm dev` fixed it.
+
+---
+
+## 2026-12-06 · Sprint 4 Session 1: upload a receipt and keep the file
+
+### Object storage: files in a "Blob store", the locker number in Postgres
+- Receipt photos and PDFs don't go in the database. They go in **object storage** (a file locker); the `expenses` table only keeps the locker number in a new optional column, `receipt_path` (migration 0009, run on Neon before merging).
+- The demo uses a **private Vercel Blob** store (Vercel Blob runs on Amazon S3 underneath). Private = every read needs a key, so a receipt can't be opened by someone who guesses its URL.
+- On Vercel the app gets a short-lived key automatically (Vercel adds `BLOB_STORE_ID` when the store is connected), so there's no long-lived secret to leak. On my PC and in GitHub Actions, receipts save to a gitignored `.receipts/` folder, so test files never mix with the demo.
+- All of this lives in one file, `src/app/expenses/receipts.ts` (`saveReceipt`, `readReceipt`). The private AWS version (Sprint 10) swaps the Blob lines for S3 there; nothing else changes.
+- Files get random names (`receipts/<uuid>.jpg`): two receipts called `IMG_0001.jpg` never clash, and nobody can guess one.
+- *Interview:* "Files go to object storage and the database keeps a pointer. All storage code sits behind two functions, so moving from Vercel Blob to S3 is a one-file change."
+
+### File upload in a server action
+- `<input type="file" name="receipt">` inside the same form: the server action gets it from `formData.get("receipt")` as a `File` (an empty one when nothing was picked, so check `size > 0`).
+- The server re-checks the type (JPG, PNG, WebP or PDF: the types the AI can read in Session 2) and the size (4 MB max). Server actions accept 1 MB by default, so `next.config.ts` raises `serverActions.bodySizeLimit` to `4.5mb` (Vercel's own request limit is 4.5 MB).
+- Order matters: check everything first, then save the file, then insert the row with its `receipt_path`.
+- *Interview:* "Uploads go through the same server action as the form fields; the server validates type and size itself instead of trusting the browser's accept list."
+
+### Route handler: a URL that answers with a file
+- `src/app/expenses/receipt/[id]/route.ts` exports `GET`. `/expenses/receipt/12` looks up expense 12's `receipt_path`, reads the file from the store, and sends it back with its `Content-Type`, so the browser shows the photo or PDF.
+- A page returns HTML; a route handler returns anything (a file, JSON). It's also the place to check access before handing a private file out (the login check goes here in Sprint 10).
+- Headers: `X-Content-Type-Options: nosniff` (the browser never guesses another type) and `Cache-Control: private, no-cache` (only this browser may keep a copy).
+- *Interview:* "Private files are served through a route handler that looks up the pointer, checks access, and streams the file, instead of exposing storage URLs."
+
+### Demo passcode
+- The public demo has no login until Sprint 10, so receipts need a passcode there: `DEMO_PASSCODE` is set in Vercel (Production and Preview) but not on my PC. The form shows the passcode box only when it's set, and the server action refuses a receipt with the wrong passcode. The page only knows *whether* a passcode exists; its value never leaves the server.
+- Same switch will guard the AI call in Session 2, so strangers can't spend AI credits.
+- Demo receipts are made-up or harmless samples only (fake-data rule).
+- *Interview:* "Until auth existed, I gated the costly features of the public demo behind a server-side passcode."

@@ -44,6 +44,7 @@ export default async function ExpensesPage() {
       amountCents: expenses.amountCents,
       category: expenses.category,
       note: expenses.note,
+      receiptPath: expenses.receiptPath,
       machineName: machines.name,
     })
     .from(expenses)
@@ -54,6 +55,9 @@ export default async function ExpensesPage() {
   // Machines for the picker, grouped by area: { North: [...], South: [...] }
   const machineRows = await db.select().from(machines).orderBy(machines.area, machines.id);
   const byArea = Map.groupBy(machineRows, (machine) => machine.area);
+
+  // Public demo: receipts need a passcode (true/false only; the passcode itself never leaves the server)
+  const askPasscode = Boolean(process.env.DEMO_PASSCODE);
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page px-4 pt-5 pb-10 text-ink sm:px-8">
@@ -66,6 +70,30 @@ export default async function ExpensesPage() {
         {/* Phone: one column. Laptop (lg): form left, this month + latest right */}
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
           <form action={addExpense} className="mt-5 flex flex-col gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Receipt (optional)</span>
+              {/* On a phone this offers the camera, photos or files. Only types the AI can read later */}
+              <input
+                name="receipt"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                className="rounded-lg border border-edge bg-panel p-3 text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-edge file:px-3 file:py-2 file:font-bold file:text-ink"
+              />
+              <span className="text-sm text-dim">Photo, screenshot or PDF, up to 4 MB</span>
+            </label>
+
+            {askPasscode && (
+              <label className="flex flex-col gap-1">
+                <span className="font-bold">Demo passcode (only for receipts)</span>
+                <input
+                  name="passcode"
+                  type="password"
+                  autoComplete="off"
+                  className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink"
+                />
+              </label>
+            )}
+
             <label className="flex flex-col gap-1">
               <span className="font-bold">Date</span>
               <input
@@ -172,6 +200,16 @@ export default async function ExpensesPage() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
+                    {/* A plain link, not NextLink: it opens a file, not a page */}
+                    {expense.receiptPath && (
+                      <a
+                        href={`/expenses/receipt/${expense.id}`}
+                        target="_blank"
+                        className="text-sm text-ink underline"
+                      >
+                        Receipt
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

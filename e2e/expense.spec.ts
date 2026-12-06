@@ -10,6 +10,9 @@ test("log an expense", async ({ page }) => {
   await page.getByText("Parts", { exact: true }).click(); // tap the Parts button
   await page.getByRole("button", { name: "Save expense" }).click();
 
+  // A green "Saved" line under the form
+  await expect(page.getByRole("status")).toHaveText(`Saved: ${vendor}`);
+
   // The newest expense is first in the list, with its amount in dollars and cents
   const firstRow = page.getByRole("listitem").first();
   await expect(firstRow).toContainText(vendor);

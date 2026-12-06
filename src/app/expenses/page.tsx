@@ -2,11 +2,10 @@ import { desc, eq, gte } from "drizzle-orm";
 import NextLink from "next/link";
 import { connection } from "next/server";
 
-import { SaveButton } from "@/components/SaveButton";
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, machines, type ExpenseCategory } from "@/db/schema";
 
-import { addExpense } from "./actions";
+import { ExpenseForm } from "./ExpenseForm";
 import { dollars } from "./money";
 
 // Words for each category, shown on the buttons and in the list
@@ -55,6 +54,12 @@ export default async function ExpensesPage() {
   // Machines for the picker, grouped by area: { North: [...], South: [...] }
   const machineRows = await db.select().from(machines).orderBy(machines.area, machines.id);
   const byArea = Map.groupBy(machineRows, (machine) => machine.area);
+  // Plain lists for the form (it runs in the browser, so it gets data, not database code)
+  const areas = [...byArea].map(([area, list]) => ({
+    area,
+    machines: list.map((machine) => ({ id: machine.id, name: machine.name })),
+  }));
+  const categories = expenseCategoryEnum.enumValues.map((value) => ({ value, label: categoryNames[value] }));
 
   // Public demo: receipts need a passcode (true/false only; the passcode itself never leaves the server)
   const askPasscode = Boolean(process.env.DEMO_PASSCODE);
@@ -69,114 +74,7 @@ export default async function ExpensesPage() {
 
         {/* Phone: one column. Laptop (lg): form left, this month + latest right */}
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
-          <form action={addExpense} className="mt-5 flex flex-col gap-4">
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Receipt (optional)</span>
-              {/* On a phone this offers the camera, photos or files. Only types the AI can read later */}
-              <input
-                name="receipt"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                className="rounded-lg border border-edge bg-panel p-3 text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-edge file:px-3 file:py-2 file:font-bold file:text-ink"
-              />
-              <span className="text-sm text-dim">Photo, screenshot or PDF, up to 4 MB</span>
-            </label>
-
-            {askPasscode && (
-              <label className="flex flex-col gap-1">
-                <span className="font-bold">Demo passcode (only for receipts)</span>
-                <input
-                  name="passcode"
-                  type="password"
-                  autoComplete="off"
-                  className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink"
-                />
-              </label>
-            )}
-
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Date</span>
-              <input
-                name="date"
-                type="date"
-                defaultValue={today}
-                max={today}
-                required
-                className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink [color-scheme:dark]"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Paid to</span>
-              <input
-                name="vendor"
-                required
-                maxLength={80}
-                placeholder="Store or company"
-                className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Amount</span>
-              {/* "$" sits in front of the box; the box itself always starts empty */}
-              <span className="flex items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
-                <span className="pl-3 font-num text-2xl text-dim">$</span>
-                <input
-                  name="amount"
-                  type="text"
-                  inputMode="decimal"
-                  pattern="\d+(\.\d{1,2})?"
-                  title="Dollars and cents, like 34.99"
-                  required
-                  className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
-                />
-              </span>
-            </label>
-
-            <fieldset>
-              <legend className="mb-1 font-bold">Category</legend>
-              {/* No color on the picked one: in this app, color only means machine status */}
-              <div className="grid grid-cols-2 gap-2">
-                {expenseCategoryEnum.enumValues.map((category) => (
-                  <label
-                    key={category}
-                    className="rounded-lg border border-edge bg-panel p-3 text-center text-lg has-checked:border-ink has-checked:bg-edge has-checked:font-bold has-checked:ring-1 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-route"
-                  >
-                    <input type="radio" name="category" value={category} required className="sr-only" />
-                    {categoryNames[category]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Machine (optional)</span>
-              <select name="machineId" className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink">
-                <option value="">No machine</option>
-                {[...byArea].map(([area, list]) => (
-                  <optgroup key={area} label={area}>
-                    {list.map((machine) => (
-                      <option key={machine.id} value={machine.id}>
-                        {machine.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Note (optional)</span>
-              <input
-                name="note"
-                placeholder="What it was for"
-                className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
-              />
-            </label>
-
-            <SaveButton />
-          </form>
+          <ExpenseForm today={today} askPasscode={askPasscode} categories={categories} areas={areas} />
 
           <section className="lg:mt-5">
             <div className="mt-8 rounded-xl border border-edge bg-panel px-3 py-2 lg:mt-0">

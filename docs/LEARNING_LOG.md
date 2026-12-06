@@ -702,3 +702,11 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Same switch will guard the AI call in Session 2, so strangers can't spend AI credits.
 - Demo receipts are made-up or harmless samples only (fake-data rule).
 - *Interview:* "Until auth existed, I gated the costly features of the public demo behind a server-side passcode."
+
+### Friendly form errors: `useActionState`
+- Before: a server action that `throw`s shows Next.js's "This page couldn't load" page, and in production the message itself is hidden (only a code). Riley would lose what she typed.
+- Now `addExpense` **returns** an answer instead of throwing: `{ error, saved, values }`. The form moved into a small client component, `ExpenseForm.tsx`, that calls `useActionState(addExpense, nothingYet)`: React passes the server's last answer back as `state`, so the form shows the error in red above Save, or a green "Saved: AutoZone" line after a save.
+- React clears a form after its action runs, so the action hands back what was typed (`values`) and the boxes use it as their `defaultValue`. The file and the passcode are never handed back. A `<select>` only takes a new `defaultValue` when React builds it fresh, so it gets `key={machineId}`.
+- The page (server component) still reads the database and passes the form plain lists (categories, machines by area); the client component never imports database code.
+- Too-big receipts are stopped in the browser before upload with `setCustomValidity` (the server's 4.5 MB limit would otherwise answer with an error page); the server still checks size and type too.
+- *Interview:* "My server actions return validation errors as state through useActionState, so the form shows friendly messages and keeps the user's input instead of hitting an error page."

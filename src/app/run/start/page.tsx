@@ -1,9 +1,14 @@
+import NextLink from "next/link";
+
 import { startRun } from "../actions";
 
 export default function StartTodayPage() {
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
-      <h1 className="text-2xl font-bold">Start today</h1>
+      <NextLink href="/" className="text-sm text-dim underline">
+        ← Home
+      </NextLink>
+      <h1 className="mt-2 text-2xl font-bold">Start today</h1>
 
       <form action={startRun} className="mt-6 flex max-w-sm flex-col gap-4">
         <label className="flex flex-col gap-1">

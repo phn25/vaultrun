@@ -51,7 +51,10 @@ export default async function FinishPage({
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
-      <h1 className="text-2xl font-bold">Finish run</h1>
+      <NextLink href={`/run/${run.id}`} className="text-sm text-dim underline">
+        ← Back to the run
+      </NextLink>
+      <h1 className="mt-2 text-2xl font-bold">Finish run</h1>
       <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
 
       {!checked && (

@@ -119,7 +119,10 @@ export default async function RunPage({
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
-      <h1 className="text-2xl font-bold">Run on {run.date}</h1>
+      <NextLink href="/" className="text-sm text-dim underline">
+        ← Home
+      </NextLink>
+      <h1 className="mt-2 text-2xl font-bold">Run on {run.date}</h1>
       <p className="mt-1 text-sm text-dim">Starting odometer: {run.startOdometer}</p>
 
       <div className="mt-6 grid max-w-sm grid-cols-3 gap-3">

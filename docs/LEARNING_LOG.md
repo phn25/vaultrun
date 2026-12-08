@@ -710,3 +710,34 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - The page (server component) still reads the database and passes the form plain lists (categories, machines by area); the client component never imports database code.
 - Too-big receipts are stopped in the browser before upload with `setCustomValidity` (the server's 4.5 MB limit would otherwise answer with an error page); the server still checks size and type too.
 - *Interview:* "My server actions return validation errors as state through useActionState, so the form shows friendly messages and keeps the user's input instead of hitting an error page."
+
+---
+
+## 2026-12-08 · Sprint 4 Session 2: Claude reads a saved receipt
+
+### API key + spend limit
+- The app calls Claude through the **Anthropic API**, which is prepaid and billed per use (separate from a Claude chat subscription). Auto-reload is off, so the most it can ever spend is what's loaded.
+- In the Claude Console I made a **VaultRun workspace** with a **$5/month spend limit**. Keys are scoped to that workspace, so every call from this app counts toward the cap; past it, the API just refuses.
+- **One key per place:** `vaultrun-local` in `.env.local` (gitignored) and `vaultrun-vercel` as a Sensitive variable in Vercel (Production + Preview). If one leaks, I delete that one without breaking the other. `.env.example` lists the name `ANTHROPIC_API_KEY` with no value.
+- On the public demo, the AI sits behind the same `DEMO_PASSCODE` as receipt uploads, checked on the server **before** the AI call, because every call costs money.
+- *Interview:* "Each environment has its own scoped API key in a capped workspace, and the public demo checks a passcode before any paid call, so a leaked key or a stranger has a hard dollar ceiling."
+
+### Calling Claude from a server action
+- `src/app/expenses/ai.ts` is the only file that talks to Claude (`@anthropic-ai/sdk`). `readReceiptWithAi(bytes, type)` sends the receipt as **base64** (the file turned into plain text so it fits in a JSON request): a PDF as a `document` block, a photo or screenshot as an `image` block.
+- `new Anthropic()` finds `ANTHROPIC_API_KEY` by itself. Next only reads `.env.local` when `pnpm dev` starts, so a new key needs a restart.
+- The server action `readWithAi` (in `actions.ts`) checks the passcode, then the key, then loads the file with the existing `readReceipt`, then asks Claude. Errors come back as friendly messages (wrong key, too many tries, damaged file or monthly limit reached), using the SDK's error classes instead of matching error text.
+- Model `claude-opus-5-5` with `effort: "low"`: reading a receipt is simple, so less thinking and lower cost (about 1–2 cents a receipt).
+- *Interview:* "The model call lives in one server-side module; the key never reaches the browser, and the action validates access before spending anything."
+
+### System prompt: the rules taped to the clerk's desk
+- The **system prompt** is standing instructions sent before every receipt: copy only what's printed, use `null` when a field is missing or unclear, **never guess**, plus what each category means.
+- First test: a receipt dated `12/05/2026` came back with the date "Not found". Not a bug: it could be Dec 5 (US) or 12 May (most other countries), and the rules said never guess. Fix: one line telling it these are **US receipts, month first**. Lesson: when the AI gets something "wrong", first check whether the instructions left it ambiguous.
+- A second test receipt with the date blacked out still says "Not found": the rule works.
+- *Interview:* "I debug prompts like code: when the output was wrong, I found the ambiguity in my instructions and gave the model the missing fact instead of loosening the no-guessing rule."
+
+### Structured output with Zod
+- Instead of a chatty answer, Claude must fill in a fixed form: `{ vendor, date, total, category }`, each one a value or `null`. The form is written once with **Zod** (`z.object(...)`); the SDK turns it into a JSON schema for the API and gives back a typed, checked `parsed_output`.
+- Category uses the same list as the database enum (`expenseCategoryEnum.enumValues`), so the AI can only pick parts, repairs, supplies or fuel (or null).
+- I still don't trust the answer blindly: a date that isn't `YYYY-MM-DD` or a total `toCents` can't read becomes "not found", and the total is cleaned to `34.74`, ready for the amount box.
+- Nothing is saved: "Read with AI" under an expense only **shows** what was read. The button disappears after an answer so a second tap can't pay for the same read again. Session 3 puts the answer into the form for Riley to confirm.
+- *Interview:* "I use structured outputs with a Zod schema so the model returns typed fields I validate, with explicit nulls for 'not found', and a human confirms before anything is saved."

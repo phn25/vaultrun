@@ -7,6 +7,7 @@ import { expenseCategoryEnum, expenses, machines, type ExpenseCategory } from "@
 
 import { ExpenseForm } from "./ExpenseForm";
 import { dollars } from "./money";
+import { ReadWithAi } from "./ReadWithAi";
 
 // Words for each category, shown on the buttons and in the list
 const categoryNames: Record<ExpenseCategory, string> = {
@@ -100,13 +101,16 @@ export default async function ExpensesPage() {
                     </p>
                     {/* A plain link, not NextLink: it opens a file, not a page */}
                     {expense.receiptPath && (
-                      <a
-                        href={`/expenses/receipt/${expense.id}`}
-                        target="_blank"
-                        className="text-sm text-ink underline"
-                      >
-                        Receipt
-                      </a>
+                      <>
+                        <a
+                          href={`/expenses/receipt/${expense.id}`}
+                          target="_blank"
+                          className="text-sm text-ink underline"
+                        >
+                          Receipt
+                        </a>
+                        <ReadWithAi expenseId={expense.id} askPasscode={askPasscode} />
+                      </>
                     )}
                   </li>
                 ))}

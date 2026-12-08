@@ -43,4 +43,10 @@ test("log an expense with a receipt", async ({ page }) => {
   const response = await page.request.get(href!);
   expect(response.headers()["content-type"]).toBe("application/pdf");
   expect(await response.text()).toBe(pdfText);
+
+  // Read with AI: this fake PDF can't be read, so a friendly message shows instead of a crash
+  // (in GitHub Actions there's no API key, so it says the AI is off: also a friendly message)
+  await firstRow.getByText("Read with AI").click();
+  await firstRow.getByRole("button", { name: "Read receipt" }).click();
+  await expect(firstRow.getByRole("alert")).toBeVisible({ timeout: 30_000 });
 });

@@ -1,12 +1,15 @@
 "use server";
 
+import Anthropic from "@anthropic-ai/sdk";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, type ExpenseCategory } from "@/db/schema";
 
 import { toCents } from "./money";
-import { maxReceiptBytes, receiptTypes, saveReceipt } from "./receipts";
+import { readReceiptWithAi, type ReceiptReading } from "./ai";
+import { maxReceiptBytes, readReceipt, receiptTypes, saveReceipt } from "./receipts";
 
 // What the form gets back after each save: an error to show, or the vendor just saved.
 // values = what Riley typed, so the boxes keep it when there's an error
@@ -77,4 +80,53 @@ export async function addExpense(_previous: ExpenseFormState, formData: FormData
   revalidatePath("/expenses"); // the new expense shows at the top of the list
   revalidatePath("/"); // and the month total on home
   return { error: null, saved: vendor, values: {} }; // empty values: the form starts fresh
+}
+
+// What "Read with AI" gets back: an error to show, or what the AI read (nothing is saved)
+export type AiReadState = {
+  error: string | null;
+  reading: ReceiptReading | null;
+};
+
+// Runs on the server when Riley taps "Read receipt" under a saved expense
+export async function readWithAi(_previous: AiReadState, formData: FormData): Promise<AiReadState> {
+  const expenseId = String(formData.get("expenseId") ?? "");
+  const problem = (error: string): AiReadState => ({ error, reading: null });
+
+  // Public demo: every AI call costs money, so it needs the passcode (same one as receipts)
+  const demoPasscode = process.env.DEMO_PASSCODE;
+  if (demoPasscode && formData.get("passcode") !== demoPasscode) {
+    return problem("Wrong demo passcode, so the AI wasn't asked.");
+  }
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return problem("AI reading is off here (no ANTHROPIC_API_KEY on this server).");
+  }
+
+  // Find the expense's receipt file in the store
+  if (!/^\d+$/.test(expenseId)) return problem("No such expense.");
+  const [expense] = await db
+    .select({ receiptPath: expenses.receiptPath })
+    .from(expenses)
+    .where(eq(expenses.id, Number(expenseId)));
+  const file = expense?.receiptPath ? await readReceipt(expense.receiptPath) : null;
+  if (!file) return problem("Couldn't find this receipt's file.");
+  const bytes = new Uint8Array(await new Response(file.body).arrayBuffer()); // the whole file
+
+  try {
+    const reading = await readReceiptWithAi(bytes, file.contentType);
+    if (!reading) return problem("The AI couldn't read this receipt. Type it in by hand.");
+    return { error: null, reading };
+  } catch (error) {
+    console.error(error); // the full details go to the server log (terminal or Vercel Logs)
+    if (error instanceof Anthropic.AuthenticationError) {
+      return problem("The AI key was refused. Check ANTHROPIC_API_KEY.");
+    }
+    if (error instanceof Anthropic.RateLimitError) {
+      return problem("Too many AI tries right now. Wait a minute and try again.");
+    }
+    if (error instanceof Anthropic.APIError) {
+      return problem(`The AI couldn't read this file (error ${error.status}). It may be damaged, or this month's $5 limit is used up.`);
+    }
+    return problem("Couldn't reach the AI. Try again.");
+  }
 }

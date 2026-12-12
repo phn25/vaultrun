@@ -741,3 +741,35 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - I still don't trust the answer blindly: a date that isn't `YYYY-MM-DD` or a total `toCents` can't read becomes "not found", and the total is cleaned to `34.74`, ready for the amount box.
 - Nothing is saved: "Read with AI" under an expense only **shows** what was read. The button disappears after an answer so a second tap can't pay for the same read again. Session 3 puts the answer into the form for Riley to confirm.
 - *Interview:* "I use structured outputs with a Zod schema so the model returns typed fields I validate, with explicit nulls for 'not found', and a human confirms before anything is saved."
+
+---
+
+## 2026-12-11 · Sprint 4 Session 3: drop a receipt, the AI fills in the form
+
+### Show/Hide on the passcode boxes
+- Both demo passcode boxes on `/expenses` now use one shared client component, `src/components/PasscodeInput.tsx`. A `useState` flag flips the box's `type` between `password` (dots) and `text` (letters).
+- The Show button is `type="button"`, so tapping it never sends the form, and it sits **beside** the label, not inside it (a tap inside a label jumps into the box).
+- `useId()` gives each box a unique id, so `<label htmlFor={id}>` points at the right box even when two are on the page.
+- *Interview:* "Repeated UI became one small component with its own state, so a fix lands in both places at once."
+
+### Drag-and-drop events
+- The receipt box sits in a dashed **drop zone**. On a laptop, Riley drags a file from a folder onto it; on a phone she taps "Choose file" as before (phones can't drag files).
+- `onDragOver` must call `event.preventDefault()` to say "you may drop here", otherwise the browser opens the file in the tab. `onDrop` reads the file from `event.dataTransfer.files`.
+- The dropped file goes **into the normal file box** (`input.files = event.dataTransfer.files`), so Save sends it exactly like a picked file. No second upload path.
+- A `dragging` state lights the zone up ("Let go to add this receipt").
+- *Interview:* "Drag-and-drop feeds the same file input as the picker, so there's one upload path to validate and test."
+
+### Refs: a handle on a real box on the page
+- `useRef` gives React code a direct handle on a real element: `fileInput` (to put the dropped file in) and `form` (to fill in its boxes).
+- "Fill in from receipt (AI)" calls the new server action `readNewReceipt(new FormData(form))`: a server action can be called like a normal async function. It checks the passcode, the key and the file, then asks Claude (the shared `askClaude` helper, also used by "Read with AI").
+- The answer is written into the boxes through the ref (`box("vendor").value = ...`; the 4 category buttons share one name, so setting the group's value picks one). Only fields the AI **found** are filled; "not found" ones are left alone and the message says so. A date in the future counts as not found.
+- **Nothing is saved by the AI.** Riley checks the boxes, fixes what's wrong, and taps Save expense herself. After a save, React empties the form (a `reset` event), which also hides the AI button and message.
+- *Interview:* "The model pre-fills an editable form but never writes to the database; a human confirms every value, and unknown fields stay blank instead of guessed."
+
+### Test double: a stand-in AI for tests
+- Tests must not call the real Claude: it costs money, needs a key (GitHub Actions has none), and could answer differently each time.
+- `FAKE_AI=1` makes `readReceiptWithAi` return a fixed answer (vendor, date, total, and **no** category, to test "not found"). `playwright.config.ts` sets it for the app it starts, and now always starts its own app (`reuseExistingServer: false`), so a running `pnpm dev` with the real key is never used by tests. Stop `pnpm dev` before `pnpm test:e2e`.
+- New test "fill in an expense from a dropped receipt": sends a real `drop` event with a file, taps Fill in, checks the 3 found boxes are filled and no category is picked, checks nothing was saved yet, picks Supplies, saves.
+- **Why not a stub like `sinon.stub(...).returns(...)`?** A stub swaps a function in memory, so it only works when the test and the code run in the same program (QUnit runs inside the browser with the app). Playwright tests run in one program, the app's server in another (`pnpm dev`), and the Claude call happens on the server, so the test can't reach it. The options are a switch the server reads (`FAKE_AI`, simplest) or a fake HTTP server posing as the Anthropic API (`ANTHROPIC_BASE_URL`, no test code in the app, more moving parts). Unit tests (later) can stub like sinon: `vi.mock` / `vi.fn().mockResolvedValue(...)` in Vitest.
+- `toPass()` retries a step until it works: right after the page loads, React may not be listening yet.
+- *Interview:* "I swap the LLM for a deterministic test double in end-to-end tests, so CI is free, keyless and repeatable, and I test the real model separately by hand. Because the call happens on the server, I fake it at the server, not with an in-test stub."

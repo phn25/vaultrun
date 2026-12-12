@@ -13,7 +13,8 @@ export default defineConfig({
   webServer: {
     command: "pnpm dev",
     url: "http://localhost:3000",
-    reuseExistingServer: true,
+    reuseExistingServer: false, // always its own app, with the stand-in AI (stop pnpm dev first)
     timeout: 120_000, // the first start can be slow
+    env: { FAKE_AI: "1" }, // the AI gives a stand-in answer in tests (see src/app/expenses/ai.ts)
   },
 });

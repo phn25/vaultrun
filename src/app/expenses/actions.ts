@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { expenseCategoryEnum, expenses, type ExpenseCategory } from "@/db/schema";
 
 import { toCents } from "./money";
-import { readReceiptWithAi, type ReceiptReading } from "./ai";
+import { aiIsOn, readReceiptWithAi, type ReceiptReading } from "./ai";
 import { maxReceiptBytes, readReceipt, receiptTypes, saveReceipt } from "./receipts";
 
 // What the form gets back after each save: an error to show, or the vendor just saved.
@@ -98,7 +98,7 @@ export async function readWithAi(_previous: AiReadState, formData: FormData): Pr
   if (demoPasscode && formData.get("passcode") !== demoPasscode) {
     return problem("Wrong demo passcode, so the AI wasn't asked.");
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!aiIsOn) {
     return problem("AI reading is off here (no ANTHROPIC_API_KEY on this server).");
   }
 
@@ -112,8 +112,42 @@ export async function readWithAi(_previous: AiReadState, formData: FormData): Pr
   if (!file) return problem("Couldn't find this receipt's file.");
   const bytes = new Uint8Array(await new Response(file.body).arrayBuffer()); // the whole file
 
+  return askClaude(bytes, file.contentType);
+}
+
+// Runs on the server when Riley taps "Fill in from receipt" on the expense form.
+// The receipt isn't saved yet: it comes straight from the form. Nothing is saved here either:
+// the answer only fills the boxes, and Riley still checks them and taps Save
+export async function readNewReceipt(formData: FormData): Promise<AiReadState> {
+  const receipt = formData.get("receipt"); // the file picked or dropped on the form
+  const problem = (error: string): AiReadState => ({ error, reading: null });
+
+  // Same checks as above: passcode first (every AI call costs money), then the key
+  const demoPasscode = process.env.DEMO_PASSCODE;
+  if (demoPasscode && formData.get("passcode") !== demoPasscode) {
+    return problem("Wrong demo passcode, so the AI wasn't asked.");
+  }
+  if (!aiIsOn) {
+    return problem("AI reading is off here (no ANTHROPIC_API_KEY on this server).");
+  }
+
+  // Same file checks as Save
+  if (!(receipt instanceof File) || receipt.size === 0) return problem("Pick or drop a receipt first.");
+  if (!(receipt.type in receiptTypes)) {
+    return problem("Receipt must be a photo or screenshot (JPG, PNG, WebP) or a PDF.");
+  }
+  if (receipt.size > maxReceiptBytes) return problem("Receipt is too big (4 MB max). Pick a smaller one.");
+
+  const bytes = new Uint8Array(await receipt.arrayBuffer());
+  return askClaude(bytes, receipt.type);
+}
+
+// Shared by both buttons: asks Claude, and turns any failure into a friendly message.
+// Not exported, so the browser can't call it directly (only the two actions above can)
+async function askClaude(bytes: Uint8Array, contentType: string): Promise<AiReadState> {
+  const problem = (error: string): AiReadState => ({ error, reading: null });
   try {
-    const reading = await readReceiptWithAi(bytes, file.contentType);
+    const reading = await readReceiptWithAi(bytes, contentType);
     if (!reading) return problem("The AI couldn't read this receipt. Type it in by hand.");
     return { error: null, reading };
   } catch (error) {

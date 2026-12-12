@@ -773,3 +773,24 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - **Why not a stub like `sinon.stub(...).returns(...)`?** A stub swaps a function in memory, so it only works when the test and the code run in the same program (QUnit runs inside the browser with the app). Playwright tests run in one program, the app's server in another (`pnpm dev`), and the Claude call happens on the server, so the test can't reach it. The options are a switch the server reads (`FAKE_AI`, simplest) or a fake HTTP server posing as the Anthropic API (`ANTHROPIC_BASE_URL`, no test code in the app, more moving parts). Unit tests (later) can stub like sinon: `vi.mock` / `vi.fn().mockResolvedValue(...)` in Vitest.
 - `toPass()` retries a step until it works: right after the page loads, React may not be listening yet.
 - *Interview:* "I swap the LLM for a deterministic test double in end-to-end tests, so CI is free, keyless and repeatable, and I test the real model separately by hand. Because the call happens on the server, I fake it at the server, not with an in-test stub."
+
+---
+
+## 2026-12-11 · Sprint 4 Session 4: edit a saved expense
+
+### Audit trail: when and why a number changed
+- Two new optional columns on `expenses`: `edited_at` (when) and `edit_note` (why). Migration `0010_expense_edit_note` (named with `pnpm db:generate --name expense_edit_note`, so the file name is readable). Neon was migrated **before** the merge, so the live demo never asks for a column that isn't there.
+- The reason is a **must**: the form won't send without it, and the server checks it again (3 to 200 letters). The list shows "Edited Dec 11: Typo: it was $43.99" under the row.
+- Expenses are edited in place (they're not cash). Cash entries still never change: a cash fix is a new entry with a reason (F10).
+- *Interview:* "Edits to money records carry a required reason and a timestamp, so months later anyone can see why a number changed."
+
+### One set of rules for two forms
+- New and edit forms check the same boxes, so the checks moved into one helper, `checkExpenseFields(formData)`, used by both `addExpense` and the new `updateExpense`. It gives back clean values or the first problem's words.
+- `updateExpense` = the helper + the reason + `db.update(expenses).set({ ...fields, editedAt: new Date(), editNote }).where(eq(expenses.id, id)).returning()`. No row back = wrong id. Then `revalidatePath` + `redirect("/expenses")` to leave edit mode.
+- Edit mode is in the URL, like the machine form: `/expenses?edit=12` swaps the new-expense form for `EditExpenseForm` (boxes start with the saved values via `defaultValue`; `key={id}` gives a fresh form per expense). A wrong id shows the 404 page. The receipt can't be changed here.
+- *Interview:* "Create and update share one validation function, so a rule changes in one place and both paths stay consistent."
+
+### Test: find MY row with `filter`
+- `page.getByRole("listitem").filter({ hasText: vendor })` narrows the list to the one row with this test's unique vendor name, then `row.getByRole("link", { name: "Edit" })` taps that row's Edit link only.
+- The test also checks the browser stops a save with no reason (still on `?edit=`), then saves with one and sees the new amount and the reason in the row.
+- *Interview:* "My end-to-end tests create their own uniquely named data and scope locators to it, so they don't depend on what else is in the shared database."

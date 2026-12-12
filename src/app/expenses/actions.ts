@@ -3,6 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, type ExpenseCategory } from "@/db/schema";
@@ -19,36 +20,67 @@ export type ExpenseFormState = {
   values: Record<string, string>;
 };
 
-// Runs on the server when Riley taps "Save expense".
-// useActionState calls it with the last answer (_previous) and the form's data
-export async function addExpense(_previous: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
+// The boxes both forms share (new expense and edit), read from the form and checked.
+// Gives back the clean values, or the words of the first problem found
+type ExpenseFields = {
+  date: string;
+  vendor: string;
+  amountCents: number;
+  category: ExpenseCategory;
+  machineId: string | null;
+  note: string | null;
+};
+function checkExpenseFields(formData: FormData): { fields: ExpenseFields } | { error: string } {
   const date = String(formData.get("date") ?? ""); // "2026-12-03"
   const vendor = String(formData.get("vendor") ?? "").trim();
   const amountCents = toCents(String(formData.get("amount") ?? "")); // "34.99" → 3499
   const category = String(formData.get("category") ?? "");
   const machineId = String(formData.get("machineId") ?? ""); // "" = no machine
   const note = String(formData.get("note") ?? "").trim();
-  const receipt = formData.get("receipt"); // the picked file (an empty file when none was picked)
-  const hasReceipt = receipt instanceof File && receipt.size > 0;
-
-  // Hand the typed text back with an error (never the file or the passcode)
-  const values = { date, vendor, amount: String(formData.get("amount") ?? ""), category, machineId, note };
-  const problem = (error: string): ExpenseFormState => ({ error, saved: null, values });
 
   // Never trust the browser: check again here
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) {
-    return problem("Pick a date, today or earlier.");
+    return { error: "Pick a date, today or earlier." };
   }
   if (vendor === "" || vendor.length > 80) {
-    return problem("Who did you pay? (up to 80 letters)");
+    return { error: "Who did you pay? (up to 80 letters)" };
   }
   if (amountCents === null) {
-    return problem("Amount must be more than $0, with up to 2 cents digits, like 34.99.");
+    return { error: "Amount must be more than $0, with up to 2 cents digits, like 34.99." };
   }
   if (!expenseCategoryEnum.enumValues.includes(category as ExpenseCategory)) {
-    return problem("Pick a category.");
+    return { error: "Pick a category." };
   }
+  return {
+    fields: {
+      date,
+      vendor,
+      amountCents,
+      category: category as ExpenseCategory,
+      machineId: machineId || null, // blank = not for one machine
+      note: note || null,
+    },
+  };
+}
+
+// The text Riley typed, handed back with an error so the boxes keep it (never the file or the passcode)
+function typedValues(formData: FormData) {
+  const names = ["date", "vendor", "amount", "category", "machineId", "note", "editNote"];
+  return Object.fromEntries(names.map((name) => [name, String(formData.get(name) ?? "")]));
+}
+
+// Runs on the server when Riley taps "Save expense".
+// useActionState calls it with the last answer (_previous) and the form's data
+export async function addExpense(_previous: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
+  const receipt = formData.get("receipt"); // the picked file (an empty file when none was picked)
+  const hasReceipt = receipt instanceof File && receipt.size > 0;
+  const problem = (error: string): ExpenseFormState => ({ error, saved: null, values: typedValues(formData) });
+
+  const checked = checkExpenseFields(formData);
+  if ("error" in checked) return problem(checked.error);
+  const { fields } = checked;
+
   if (hasReceipt) {
     if (!(receipt.type in receiptTypes)) {
       return problem("Receipt must be a photo or screenshot (JPG, PNG, WebP) or a PDF. Pick it again.");
@@ -67,19 +99,40 @@ export async function addExpense(_previous: ExpenseFormState, formData: FormData
   // Everything checked: keep the file first, then save the expense with its locker number
   const receiptPath = hasReceipt ? await saveReceipt(receipt) : null;
 
-  await db.insert(expenses).values({
-    date,
-    vendor,
-    amountCents,
-    category: category as ExpenseCategory,
-    machineId: machineId || null, // blank = not for one machine
-    note: note || null,
-    receiptPath, // null = no receipt
-  });
+  await db.insert(expenses).values({ ...fields, receiptPath }); // receiptPath null = no receipt
 
   revalidatePath("/expenses"); // the new expense shows at the top of the list
   revalidatePath("/"); // and the month total on home
-  return { error: null, saved: vendor, values: {} }; // empty values: the form starts fresh
+  return { error: null, saved: fields.vendor, values: {} }; // empty values: the form starts fresh
+}
+
+// Runs on the server when Riley taps "Save changes" on /expenses?edit=12.
+// Same checks as a new expense, plus a reason. The receipt stays as it is
+export async function updateExpense(_previous: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
+  const id = String(formData.get("id") ?? ""); // hidden box: which expense
+  const editNote = String(formData.get("editNote") ?? "").trim();
+  const problem = (error: string): ExpenseFormState => ({ error, saved: null, values: typedValues(formData) });
+
+  if (!/^\d+$/.test(id)) return problem("No such expense.");
+  const checked = checkExpenseFields(formData);
+  if ("error" in checked) return problem(checked.error);
+  // The reason is a must: months later, Riley (or the accountant) can see why a number changed
+  if (editNote.length < 3 || editNote.length > 200) {
+    return problem("Say why you're changing it (3 to 200 letters), like \"Typo: it was $43.99\".");
+  }
+
+  // SQL: UPDATE expenses SET vendor = …, edited_at = now(), edit_note = … WHERE id = 12
+  // .returning() hands back the changed row, so we know the id was real
+  const [saved] = await db
+    .update(expenses)
+    .set({ ...checked.fields, editedAt: new Date(), editNote })
+    .where(eq(expenses.id, Number(id)))
+    .returning({ id: expenses.id });
+  if (!saved) return problem("No such expense.");
+
+  revalidatePath("/expenses"); // the list shows the new values
+  revalidatePath("/"); // the month total on home may change
+  redirect("/expenses"); // leave edit mode: back to the new-expense form
 }
 
 // What "Read with AI" gets back: an error to show, or what the AI read (nothing is saved)

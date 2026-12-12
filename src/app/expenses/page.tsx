@@ -1,10 +1,12 @@
 import { desc, eq, gte } from "drizzle-orm";
 import NextLink from "next/link";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, machines, type ExpenseCategory } from "@/db/schema";
 
+import { EditExpenseForm } from "./EditExpenseForm";
 import { ExpenseForm } from "./ExpenseForm";
 import { dollars } from "./money";
 import { ReadWithAi } from "./ReadWithAi";
@@ -22,8 +24,9 @@ function shortDate(isoDate: string) {
   return new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 }
 
-export default async function ExpensesPage() {
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   await connection(); // wait for a real visitor, so data is always fresh
+  const { edit } = await searchParams; // "12" when the URL ends in ?edit=12
 
   // Dates where Riley lives, not the server's (Vercel runs on UTC)
   const timeZone = "America/New_York";
@@ -45,6 +48,8 @@ export default async function ExpensesPage() {
       category: expenses.category,
       note: expenses.note,
       receiptPath: expenses.receiptPath,
+      editedAt: expenses.editedAt,
+      editNote: expenses.editNote,
       machineName: machines.name,
     })
     .from(expenses)
@@ -62,6 +67,23 @@ export default async function ExpensesPage() {
   }));
   const categories = expenseCategoryEnum.enumValues.map((value) => ({ value, label: categoryNames[value] }));
 
+  // Edit mode: SQL: SELECT * FROM expenses WHERE id = 12. A wrong id in the URL → the 404 page
+  let editing = null;
+  if (edit !== undefined) {
+    const [expense] = /^\d+$/.test(edit) ? await db.select().from(expenses).where(eq(expenses.id, Number(edit))) : [];
+    if (!expense) notFound();
+    // Plain text for the boxes: 3499 cents → "34.99", no machine → ""
+    editing = {
+      id: expense.id,
+      date: expense.date,
+      vendor: expense.vendor,
+      amount: (expense.amountCents / 100).toFixed(2),
+      category: expense.category,
+      machineId: expense.machineId ?? "",
+      note: expense.note ?? "",
+    };
+  }
+
   // Public demo: receipts need a passcode (true/false only; the passcode itself never leaves the server)
   const askPasscode = Boolean(process.env.DEMO_PASSCODE);
 
@@ -71,11 +93,16 @@ export default async function ExpensesPage() {
         <NextLink href="/" className="text-dim underline">
           ← Home
         </NextLink>
-        <h1 className="mt-3 font-num text-4xl font-bold">Expenses</h1>
+        <h1 className="mt-3 font-num text-4xl font-bold">{editing ? "Edit expense" : "Expenses"}</h1>
 
         {/* Phone: one column. Laptop (lg): form left, this month + latest right */}
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
-          <ExpenseForm today={today} askPasscode={askPasscode} categories={categories} areas={areas} />
+          {/* key: a different expense = a fresh form, filled with ITS values */}
+          {editing ? (
+            <EditExpenseForm key={editing.id} today={today} expense={editing} categories={categories} areas={areas} />
+          ) : (
+            <ExpenseForm today={today} askPasscode={askPasscode} categories={categories} areas={areas} />
+          )}
 
           <section className="lg:mt-5">
             <div className="mt-8 rounded-xl border border-edge bg-panel px-3 py-2 lg:mt-0">
@@ -99,6 +126,16 @@ export default async function ExpensesPage() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
+                    {/* Edited before? Show when and why, so a changed number never looks like a mystery */}
+                    {expense.editedAt && (
+                      <p className="truncate text-sm text-dim">
+                        Edited {expense.editedAt.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" })}:{" "}
+                        {expense.editNote}
+                      </p>
+                    )}
+                    <NextLink href={`/expenses?edit=${expense.id}`} className="mr-4 text-sm text-ink underline">
+                      Edit
+                    </NextLink>
                     {/* A plain link, not NextLink: it opens a file, not a page */}
                     {expense.receiptPath && (
                       <>

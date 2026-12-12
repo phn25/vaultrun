@@ -44,9 +44,51 @@ test("log an expense with a receipt", async ({ page }) => {
   expect(response.headers()["content-type"]).toBe("application/pdf");
   expect(await response.text()).toBe(pdfText);
 
-  // Read with AI: this fake PDF can't be read, so a friendly message shows instead of a crash
-  // (in GitHub Actions there's no API key, so it says the AI is off: also a friendly message)
+  // Read with AI: tests use the stand-in AI (FAKE_AI=1), so the answer is always the same
   await firstRow.getByText("Read with AI").click();
   await firstRow.getByRole("button", { name: "Read receipt" }).click();
-  await expect(firstRow.getByRole("alert")).toBeVisible({ timeout: 30_000 });
+  await expect(firstRow.getByText("Fake AI Parts Store")).toBeVisible();
+  await expect(firstRow.getByText("Not found")).toBeVisible(); // the stand-in has no category
+});
+
+// Drop a receipt on the form, let the AI fill it in, check, then save
+test("fill in an expense from a dropped receipt", async ({ page }) => {
+  await page.goto("/expenses");
+  const fillButton = page.getByRole("button", { name: "Fill in from receipt (AI)" });
+  const fakeRows = page.getByRole("listitem").filter({ hasText: "Fake AI Parts Store" });
+  await expect(page.getByRole("heading", { name: "Latest expenses" })).toBeVisible(); // list loaded
+  const rowsBefore = await fakeRows.count(); // 0 on a fresh seed; more if tests ran before
+  await expect(fillButton).toHaveCount(0); // no receipt yet, so no AI button
+
+  // Drag and drop, the way a laptop does it: a "drop" event carrying a file
+  const dataTransfer = await page.evaluateHandle(() => {
+    const files = new DataTransfer();
+    files.items.add(new File(["made-up receipt picture"], "receipt.png", { type: "image/png" }));
+    return files;
+  });
+  // Drag over the zone until it lights up. toPass = try again until it works: right after the
+  // page loads, React may not be listening yet (a real person is never that fast)
+  await expect(async () => {
+    await page.getByText(/Or drag one here|Let go/).dispatchEvent("dragover", { dataTransfer });
+    await expect(page.getByText("Let go to add this receipt")).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.getByText("Let go to add this receipt").dispatchEvent("drop", { dataTransfer });
+
+  await fillButton.click();
+
+  // The boxes the AI found are filled in...
+  await expect(page.getByLabel("Paid to")).toHaveValue("Fake AI Parts Store");
+  await expect(page.getByLabel("Date")).toHaveValue("2026-11-30");
+  await expect(page.getByLabel("Amount")).toHaveValue("42.50");
+  // ..."not found" stays empty, and it says so
+  await expect(page.locator('input[name="category"]:checked')).toHaveCount(0);
+  await expect(page.getByRole("note")).toContainText("Not found: Category");
+
+  // Nothing is saved until Riley taps Save
+  await expect(fakeRows).toHaveCount(rowsBefore);
+
+  await page.getByText("Supplies", { exact: true }).click(); // Riley fills in what the AI didn't find
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved: Fake AI Parts Store");
+  await expect(fillButton).toHaveCount(0); // the form starts fresh
 });

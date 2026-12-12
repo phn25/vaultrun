@@ -1,10 +1,11 @@
 "use client"; // runs in the browser, so it can show what the server answered
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 
+import { PasscodeInput } from "@/components/PasscodeInput";
 import { SaveButton } from "@/components/SaveButton";
 
-import { addExpense, type ExpenseFormState } from "./actions";
+import { addExpense, readNewReceipt, type ExpenseFormState } from "./actions";
 
 type Props = {
   today: string; // "2026-12-06"
@@ -16,42 +17,148 @@ type Props = {
 const maxReceiptBytes = 4 * 1024 * 1024; // 4 MB, same limit the server checks in receipts.ts
 const nothingYet: ExpenseFormState = { error: null, saved: null, values: {} };
 
+// Too big? The browser says so right away, before sending anything
+function checkReceipt(input: HTMLInputElement) {
+  const file = input.files?.[0];
+  input.setCustomValidity(file && file.size > maxReceiptBytes ? "Receipt is too big (4 MB max). Pick a smaller one." : "");
+  input.reportValidity(); // show the message now, not only at Save
+}
+
 export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
   // state = the server's last answer. formAction = what the form sends to (it calls addExpense)
   const [state, formAction] = useActionState(addExpense, nothingYet);
   const typed = state.values; // what Riley typed, handed back after an error ({} after a save)
+  const fileInput = useRef<HTMLInputElement>(null); // a handle on the real file box on the page
+  const form = useRef<HTMLFormElement>(null); // a handle on the whole form, to fill in its boxes
+  const [dragging, setDragging] = useState(false); // true while a file hovers over the drop zone
+  const [hasReceipt, setHasReceipt] = useState(false); // a receipt is picked: show "Fill in from receipt"
+  const [aiReading, setAiReading] = useState(false); // true while Claude reads (a few seconds)
+  const [aiMessage, setAiMessage] = useState<{ ok: boolean; text: string } | null>(null); // what the AI did
+
+  // A receipt was picked or dropped (or taken away)
+  function receiptChanged(input: HTMLInputElement) {
+    checkReceipt(input);
+    setHasReceipt(Boolean(input.files?.length));
+    setAiMessage(null); // a new receipt: the old AI message no longer applies
+  }
+
+  // "Fill in from receipt": Claude reads the picked receipt, then we type its answers into the boxes.
+  // Only boxes the AI found get filled; "not found" ones are left as they are. Nothing is saved:
+  // Riley checks everything and taps Save expense herself
+  async function fillFromReceipt() {
+    const formElement = form.current;
+    if (!formElement) return;
+    setAiReading(true);
+    setAiMessage(null);
+    // A server action can be called like a normal function. It gets the whole form (receipt + passcode)
+    const answer = await readNewReceipt(new FormData(formElement));
+    setAiReading(false);
+
+    const reading = answer.reading;
+    if (!reading) {
+      setAiMessage({ ok: false, text: answer.error ?? "The AI couldn't read this receipt. Type it in by hand." });
+      return;
+    }
+
+    const box = (name: string) => formElement.elements.namedItem(name) as HTMLInputElement;
+    const found: string[] = [];
+    const missing: string[] = [];
+    if (reading.vendor) {
+      box("vendor").value = reading.vendor;
+      found.push("Paid to");
+    } else missing.push("Paid to");
+    if (reading.date && reading.date <= today) {
+      box("date").value = reading.date; // a date in the future can't be right, so it counts as not found
+      found.push("Date");
+    } else missing.push("Date");
+    if (reading.total) {
+      box("amount").value = reading.total;
+      found.push("Amount");
+    } else missing.push("Amount");
+    if (reading.category) {
+      // The 4 category buttons share one name: setting the value picks the matching one
+      (formElement.elements.namedItem("category") as RadioNodeList).value = reading.category;
+      found.push("Category");
+    } else missing.push("Category");
+
+    setAiMessage({
+      ok: true,
+      text: [
+        found.length > 0 && `AI filled in: ${found.join(", ")}.`,
+        missing.length > 0 && `Not found: ${missing.join(", ")}. Fill ${missing.length === 1 ? "it" : "them"} in yourself.`,
+        "Check everything, then tap Save expense.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    });
+  }
 
   return (
-    <form action={formAction} className="mt-5 flex flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span className="font-bold">Receipt (optional)</span>
-        {/* On a phone this offers the camera, photos or files. Only types the AI can read later */}
-        <input
-          name="receipt"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          // Too big? The browser says so right away, before sending anything
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.setCustomValidity(
-              file && file.size > maxReceiptBytes ? "Receipt is too big (4 MB max). Pick a smaller one." : "",
-            );
-          }}
-          className="rounded-lg border border-edge bg-panel p-3 text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-edge file:px-3 file:py-2 file:font-bold file:text-ink"
-        />
-        <span className="text-sm text-dim">Photo, screenshot or PDF, up to 4 MB</span>
-      </label>
-
-      {askPasscode && (
+    <form
+      ref={form}
+      action={formAction}
+      // After a save React empties the form (that fires "reset"): hide the AI button and message too
+      onReset={() => {
+        setHasReceipt(false);
+        setAiMessage(null);
+      }}
+      className="mt-5 flex flex-col gap-4"
+    >
+      {/* Drop zone: on a laptop, drag a receipt from a folder onto the dashed box.
+          On a phone, tap "Choose file" as before (phones can't drag files) */}
+      <div
+        onDragOver={(event) => {
+          event.preventDefault(); // "yes, you may drop here" (without it the browser opens the file)
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault(); // keep the page, don't open the file in the tab
+          setDragging(false);
+          const input = fileInput.current;
+          if (!input || event.dataTransfer.files.length === 0) return;
+          input.files = event.dataTransfer.files; // put the dropped file in the file box, as if picked
+          receiptChanged(input);
+        }}
+        className={`rounded-xl border-2 border-dashed p-3 ${dragging ? "border-route bg-edge" : "border-edge"}`}
+      >
         <label className="flex flex-col gap-1">
-          <span className="font-bold">Demo passcode (only for receipts)</span>
+          <span className="font-bold">Receipt (optional)</span>
+          {/* On a phone this offers the camera, photos or files. Only types the AI can read */}
           <input
-            name="passcode"
-            type="password"
-            autoComplete="off"
-            className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink"
+            ref={fileInput}
+            name="receipt"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            onChange={(event) => receiptChanged(event.currentTarget)}
+            className="rounded-lg border border-edge bg-panel p-3 text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-edge file:px-3 file:py-2 file:font-bold file:text-ink"
           />
+          <span className="text-sm text-dim">
+            {dragging ? "Let go to add this receipt" : "Photo, screenshot or PDF, up to 4 MB. Or drag one here."}
+          </span>
         </label>
+      </div>
+
+      {askPasscode && <PasscodeInput label="Demo passcode (only for receipts and AI)" />}
+
+      {/* Only once a receipt is picked. type="button": it reads, it never saves */}
+      {hasReceipt && (
+        <button
+          type="button"
+          onClick={fillFromReceipt}
+          disabled={aiReading}
+          className="rounded-lg border border-ink p-3 font-bold focus-visible:outline-3 focus-visible:outline-route disabled:opacity-70"
+        >
+          {aiReading ? "Reading receipt…" : "Fill in from receipt (AI)"}
+        </button>
+      )}
+      {aiMessage && (
+        <p
+          role={aiMessage.ok ? "note" : "alert"}
+          className={`rounded-lg border p-3 ${aiMessage.ok ? "border-edge text-ink" : "border-bad text-bad"}`}
+        >
+          {aiMessage.text}
+        </p>
       )}
 
       <label className="flex flex-col gap-1">

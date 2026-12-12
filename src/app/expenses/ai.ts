@@ -16,6 +16,15 @@ const ReceiptReading = z.object({
 });
 export type ReceiptReading = z.infer<typeof ReceiptReading>;
 
+// Tests only: FAKE_AI=1 (playwright.config.ts sets it) swaps Claude for a stand-in answer,
+// so tests never call the real AI, cost nothing, and get the same answer every time.
+// Category is null on purpose: the tests check that "not found" stays empty
+const fakeAi = process.env.FAKE_AI === "1";
+const fakeReading: ReceiptReading = { vendor: "Fake AI Parts Store", date: "2026-11-30", total: "42.50", category: null };
+
+// The AI can answer when there's a key, or when the stand-in is on
+export const aiIsOn = fakeAi || Boolean(process.env.ANTHROPIC_API_KEY);
+
 // The system prompt: standing instructions, read before every receipt
 const rules = `You read receipts for a small ATM business and fill in a form.
 
@@ -29,6 +38,8 @@ Rules:
 // Sends one receipt file to Claude and returns what it read.
 // null = the AI declined or sent back a broken form
 export async function readReceiptWithAi(bytes: Uint8Array, contentType: string): Promise<ReceiptReading | null> {
+  if (fakeAi) return fakeReading; // tests: no call to Claude
+
   const client = new Anthropic(); // finds ANTHROPIC_API_KEY by itself
   const data = Buffer.from(bytes).toString("base64"); // the file as plain text, so it fits in the request
 

@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 
+import { PasscodeInput } from "@/components/PasscodeInput";
+
 import { readWithAi, type AiReadState } from "./actions";
 
 type Props = {
@@ -38,17 +40,7 @@ export function ReadWithAi({ expenseId, askPasscode }: Props) {
       {!reading && (
         <form action={formAction} className="mt-2 flex flex-col gap-2">
           <input type="hidden" name="expenseId" value={expenseId} />
-          {askPasscode && (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-bold">Demo passcode</span>
-              <input
-                name="passcode"
-                type="password"
-                autoComplete="off"
-                className="rounded-lg border border-edge bg-page p-2 text-ink"
-              />
-            </label>
-          )}
+          {askPasscode && <PasscodeInput label="Demo passcode" compact />}
           <button
             type="submit"
             disabled={pending}

@@ -8,8 +8,11 @@ test("withdrawals chart slider", async ({ page }) => {
   await expect(page.getByText("Show the last 12 weeks")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Withdrawals per week" })).toBeVisible();
 
-  // Slide down to 4 weeks → one bar per day
-  await page.getByRole("slider").fill("4");
-  await expect(page.getByText("Show the last 4 weeks")).toBeVisible();
+  // Slide down to 4 weeks → one bar per day. toPass = try again until it works: right after
+  // the page loads, React may not be listening to the slider yet (a real person is never that fast)
+  await expect(async () => {
+    await page.getByRole("slider").fill("4");
+    await expect(page.getByText("Show the last 4 weeks")).toBeVisible({ timeout: 500 });
+  }).toPass();
   await expect(page.getByRole("heading", { name: "Withdrawals per day" })).toBeVisible();
 });

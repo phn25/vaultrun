@@ -25,7 +25,7 @@ PostgreSQL + pgvector     Redis queue
 - **PostgreSQL + pgvector:** the main database for machines, runs, cash moves and expenses. pgvector adds vector search, used later to find the right page of a repair manual for the repair assistant.
 - **Redis queue + worker:** slow jobs (receipt scans, Excel imports) go on a queue, and a separate TypeScript worker processes them, so the app never freezes while waiting. Failed jobs retry up to 3 times.
 - **AI model API:** reads receipts into expense entries, answers repair questions from the manuals (RAG), and helps plan a run. The AI never saves anything until the user confirms.
-- **S3:** stores receipt photos.
+- **File storage:** receipt photos and PDFs. A private Vercel Blob store on the demo; S3 in the private version.
 
 ## Key decisions
 
@@ -44,10 +44,12 @@ There are two because real machine locations and cash amounts must never be publ
 
 ## Status
 
-Updated Dec 4, 2026 (end of Sprint 3). Built and live on the demo:
+Updated Dec 13, 2026 (end of Sprint 4). Built and live on the demo:
 
-- **Pages:** home dashboard, machines list and machine page (withdrawals chart, last load, edit in place), the run flow (`/run/start`, then bank stop and machine loads on `/run/[id]`, then `/run/[id]/finish`), cash at home (`/cash`), expenses (`/expenses`) and money (`/money`: revenue, expenses, profit and miles per month and per machine).
+- **Pages:** home dashboard, machines list and machine page (withdrawals chart, last load, edit in place), the run flow (`/run/start`, then bank stop and machine loads on `/run/[id]`, then `/run/[id]/finish`), cash at home (`/cash`), expenses (`/expenses`: receipt upload, AI pre-fill, edit with a reason) and money (`/money`: revenue, expenses, profit and miles per month and per machine).
 - **Database tables:** `machines`, `daily_transactions`, `bank_accounts`, `runs`, `cash_moves` (an append-only ledger: a correction is a new row, never an edit) and `expenses`, managed with Drizzle migrations.
-- **Tests:** Playwright end-to-end tests on a phone-sized screen, run by GitHub Actions on every pull request against a throwaway Postgres.
+- **AI:** Claude reads a receipt and returns vendor, date, total and category as structured output (or "Not found"). It fills in the form; the owner saves. The API key sits in a workspace with a monthly spend limit, and the public demo asks for a passcode first.
+- **Receipt files:** a private Vercel Blob store; the expense row keeps only the file's path.
+- **Tests:** Playwright end-to-end tests on a phone-sized screen, run by GitHub Actions on every pull request against a throwaway Postgres, with a stand-in AI so tests never call Claude.
 
-Planned: the queue, worker, AI and S3 (starting with receipt scanning in Sprint 4), then login and AWS.
+Planned: the repair assistant (RAG over manuals with pgvector, Sprint 5), evals, the cash-load forecast, the queue and worker, then login, S3 and AWS.

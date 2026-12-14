@@ -1,6 +1,6 @@
 # VaultRun
 
-A phone-first web app for a small ATM business (about 14 machines). It tracks cash runs (taking cash from home or the bank and loading it into machines), mileage and expenses. Later it will scan receipts, answer repair questions from the manuals, and predict how much cash each machine needs.
+A phone-first web app for a small ATM business (about 14 machines). It tracks cash runs (taking cash from home or the bank and loading it into machines), mileage and expenses, and reads receipts with AI. Later it will answer repair questions from the manuals and predict how much cash each machine needs.
 
 **Live demo:** https://vaultrun-six.vercel.app (fake data only)
 
@@ -9,7 +9,8 @@ A phone-first web app for a small ATM business (about 14 machines). It tracks ca
 - **Machines:** list grouped by area, a detail page per machine with a weekly withdrawals chart. Each machine shows its last load, and its details (including whether it has a tap-to-pay reader) can be edited right on its page.
 - **Runs:** start a run (odometer + cash from home), withdraw from the bank, load machines, finish with a leftover-cash check. Only one run can be open at a time.
 - **Cash ledger:** every dollar is a move between places (home, bank, run, machine). Rows are never edited or deleted: a correction or a cancelled run adds new rows that reverse the old ones.
-- **Cash at home** and **expenses** pages, plus a home dashboard (miles, machine problems, expenses this month).
+- **Expenses:** log an expense with an optional receipt (photo, PDF or screenshot). Claude reads the receipt and fills in the form; the owner checks it and saves (the AI never saves by itself). A saved expense can be edited, but only with a reason, which stays on the list.
+- **Cash at home** page, plus a home dashboard (miles, machine problems, expenses this month).
 - **Money:** revenue (ATM surcharge fees), expenses, profit and miles for the last 6 months, and per machine for a picked month.
 
 ## Tech stack
@@ -19,16 +20,18 @@ A phone-first web app for a small ATM business (about 14 machines). It tracks ca
 | App | Next.js (App Router, server components, server actions), React, TypeScript |
 | Styling | Tailwind CSS with design tokens in `src/app/globals.css` |
 | Database | PostgreSQL (Docker locally, Neon for the demo), Drizzle ORM + migrations |
+| AI | Claude API (`@anthropic-ai/sdk`) with structured output checked by Zod |
+| File storage | Private Vercel Blob store for receipts on the demo (a local folder on your computer) |
 | Tests | Playwright end-to-end tests on a phone-sized screen |
 | Hosting and CI | Vercel (demo); GitHub Actions runs lint and the end-to-end tests on every pull request |
 
-Coming next: receipt scanning with an AI model, a repair assistant (RAG over manuals), evals in CI, a cash-load forecast, Docker and AWS. See [docs/01-architecture.md](docs/01-architecture.md).
+Coming next: a repair assistant (RAG over manuals), evals in CI, a cash-load forecast, Docker and AWS. See [docs/01-architecture.md](docs/01-architecture.md).
 
 ## Run it on your computer
 
 You need Node (version in `.nvmrc`), pnpm and Docker Desktop.
 
-1. Copy `.env.example` to `.env.local` and fill in a local database user, password, name and `DATABASE_URL`.
+1. Copy `.env.example` to `.env.local` and fill in a local database user, password, name and `DATABASE_URL`. Add an `ANTHROPIC_API_KEY` if you want the receipt reader to work (everything else works without it).
 2. Start the database: `docker compose up -d`
 3. Install packages: `pnpm install`
 4. Create the tables and fake data: `pnpm db:migrate` then `pnpm db:seed`
@@ -41,7 +44,7 @@ pnpm exec playwright install --with-deps chromium   # first time only
 pnpm test:e2e
 ```
 
-The tests start the app by themselves (or reuse it if `pnpm dev` is already running) and use the local database. The run test starts a run and then cancels it, so it can run again and again.
+The tests start their own copy of the app (stop `pnpm dev` first) and use the local database. The AI gives a stand-in answer during tests, so they never call Claude or cost anything. The run test starts a run and then cancels it, so it can run again and again.
 
 ## Data and privacy
 

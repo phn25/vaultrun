@@ -794,3 +794,25 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - `page.getByRole("listitem").filter({ hasText: vendor })` narrows the list to the one row with this test's unique vendor name, then `row.getByRole("link", { name: "Edit" })` taps that row's Edit link only.
 - The test also checks the browser stops a save with no reason (still on `?edit=`), then saves with one and sees the new amount and the reason in the row.
 - *Interview:* "My end-to-end tests create their own uniquely named data and scope locators to it, so they don't depend on what else is in the shared database."
+
+---
+
+## 2026-12-14 · Sprint 5 Session 1: a place to store repair manuals
+
+### Embedding: meaning as numbers
+- An **embedding model** (a separate AI, not Claude) reads a piece of text and returns a list of numbers that stands for its meaning. Similar meaning = similar numbers, so "cash jam" and "notes stuck in the dispenser" land close together even with no shared words.
+- The length of the list (here **1024**) is fixed by the model, not by the text: 3 lines or a full page both get exactly 1024 numbers. It's a count, with no unit.
+- **pgvector** is a Postgres add-on that stores these lists and compares them. Each database switches it on once with `CREATE EXTENSION IF NOT EXISTS vector;` (`\dx` in psql lists what's on). Drizzle only writes SQL for tables, so this went in a **custom migration**: `pnpm db:generate --custom --name enable_pgvector` makes an empty `0011_enable_pgvector.sql` to fill in by hand.
+- *Interview:* "I used pgvector inside Postgres instead of a separate vector database, so app data and embeddings share one database, one backup and one set of migrations."
+
+### Vector column and the `manual_chunks` table
+- `vector("embedding", { dimensions: 1024 })` in `schema.ts` becomes `"embedding" vector(1024)` in migration `0012_manual_chunks`. Other columns: `manual`, `model`, `page`, `content`, `created_at`.
+- `embedding` is optional on purpose: the text goes in first, and the next session adds the numbers. While the column is empty, changing 1024 later is a cheap migration.
+- Neon was migrated **before** the merge, like every additive migration.
+- *Interview:* "Each chunk row keeps its source and page number next to its embedding, so every answer can cite where it came from."
+
+### Chunk: one page, not one manual
+- One embedding for a whole manual would blur every topic into "this is about ATMs." Cutting it into **chunks** (one page each, one row each) lets search find the right page, lets the answer say "see page 3", and means only the 2–3 best pages are sent to Claude (cheaper and more accurate).
+- The public repo gets a **made-up** sample manual (`manuals/sample-atm-service-manual.md`, 6 `## Page N` sections = 6 chunks). Real manufacturer manuals go in `manuals/private/`, which `.gitignore` blocks (`git check-ignore -v` proves it).
+- Coming in Session 3: error codes like "E101" carry no meaning for an embedding, so search will be **hybrid**: exact keyword match for codes + meaning search, results merged.
+- *Interview:* "I chunk by page because retrieval should return the smallest piece that answers the question and can still be cited."

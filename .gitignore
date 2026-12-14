@@ -52,3 +52,6 @@ next-env.d.ts
 
 # Receipt files saved on this computer while testing (the demo keeps them in Vercel Blob)
 /.receipts/
+
+# Real manufacturer manuals stay on this computer, never in the public repo (the sample in manuals/ is made up)
+/manuals/private/

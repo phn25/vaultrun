@@ -816,3 +816,27 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - The public repo gets a **made-up** sample manual (`manuals/sample-atm-service-manual.md`, 6 `## Page N` sections = 6 chunks). Real manufacturer manuals go in `manuals/private/`, which `.gitignore` blocks (`git check-ignore -v` proves it).
 - Coming in Session 3: error codes like "E101" carry no meaning for an embedding, so search will be **hybrid**: exact keyword match for codes + meaning search, results merged.
 - *Interview:* "I chunk by page because retrieval should return the smallest piece that answers the question and can still be cited."
+
+---
+
+## 2026-12-17 · Sprint 5 Session 2: turning manual pages into embeddings
+
+### Embeddings API: why Voyage
+- Anthropic has no embeddings model, so VaultRun uses a second AI just for this: **Voyage AI** (`voyage-4-lite`, run by MongoDB; key from MongoDB Atlas → AI Model APIs). Claude still writes the answers; Voyage only turns text into numbers so pgvector can find the right pages first.
+- Picked over a free local model because the local one is ~340 MB, too big for a Vercel function, and Voyage is free at this size (200 million free tokens; the sample manual is ~600).
+- All calls go through one function, `embed(texts, inputType)` in `src/lib/embeddings.ts`: a plain `fetch` POST with the key in the `Authorization` header. Model and size (1024) are set once there, so switching providers later = change one file + re-run the load script.
+- The key lives only in `.env.local` (git-ignored); `.env.example` lists `VOYAGE_API_KEY=` with no value.
+- *Interview:* "I used Voyage for embeddings because Anthropic has none, it fits serverless hosting and it's free at this scale; it's wrapped in one function, so the provider is swappable."
+
+### input_type: document vs query
+- The same model must embed both the stored pages and the questions, or the numbers can't be compared.
+- `input_type: "document"` for manual pages, `"query"` for a question. Voyage tunes each side slightly so a short question lands near the long page that answers it.
+- Embeddings are not synonyms: they are one set of scores describing meaning. "cash jam" and "notes stuck in the dispenser" share no words but get similar scores.
+- *Interview:* "Stored chunks are embedded as documents and user questions as queries, with the same model and dimension."
+
+### Batch + a re-runnable load script
+- `pnpm manuals:load` (`src/db/load-manuals.ts`) reads `manuals/*.md` (and `manuals/private/` on Riley's computer), cuts each file at `## Page N`, and sends all pages of a manual to Voyage in **one request** (a batch: fewer calls, kinder to rate limits).
+- It deletes the manual's old rows and inserts the new ones in **one transaction**, so running it twice still leaves exactly 6 rows (checked with `vector_dims(embedding)` = 1024 in psql).
+- Neon (the demo database) was loaded with a one-off ` DATABASE_URL="..." pnpm manuals:load` (leading space keeps the password out of shell history; a variable set on the command line wins over `--env-file`).
+- Gotcha: `ECONNREFUSED 127.0.0.1:5432` = local Postgres not running → open Docker Desktop, `docker compose up -d`.
+- *Interview:* "My load script is idempotent: it replaces a manual's chunks in one transaction, so re-running it after a manual changes never creates duplicates."

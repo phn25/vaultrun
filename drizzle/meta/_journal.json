@@ -92,6 +92,13 @@
       "when": 1797270581173,
       "tag": "0012_manual_chunks",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797707876996,
+      "tag": "0013_manual_chunks_hnsw",
+      "breakpoints": true
     }
   ]
 }

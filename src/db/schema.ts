@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, integer, pgEnum, pgTable, serial, text, timestamp, vector } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgEnum, pgTable, serial, text, timestamp, vector } from "drizzle-orm/pg-core";
 
 // Fixed list for app-defined states (enum = only these values allowed)
 export const statusEnum = pgEnum("machine_status", ["active", "needs-service", "offline"]);
@@ -110,14 +110,20 @@ export type Expense = typeof expenses.$inferSelect;
 export type ExpenseCategory = Expense["category"];
 
 // One row per chunk (a short piece, about one page) of a repair manual, for the repair assistant
-export const manualChunks = pgTable("manual_chunks", {
-  id: serial("id").primaryKey(),
-  manual: text("manual").notNull(), // which manual, "Sample ATM Service Manual (made up)"
-  model: text("model").notNull(), // which machine model it covers, same words as machines.model
-  page: integer("page").notNull(), // page number, so answers can say "see page 4"
-  content: text("content").notNull(), // the chunk's text
-  embedding: vector("embedding", { dimensions: 1024 }), // its meaning as 1,024 numbers; empty until Session 2 fills it
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const manualChunks = pgTable(
+  "manual_chunks",
+  {
+    id: serial("id").primaryKey(),
+    manual: text("manual").notNull(), // which manual, "Sample ATM Service Manual (made up)"
+    model: text("model").notNull(), // which machine model it covers, same words as machines.model
+    page: integer("page").notNull(), // page number, so answers can say "see page 4"
+    content: text("content").notNull(), // the chunk's text
+    embedding: vector("embedding", { dimensions: 1024 }), // its meaning as 1,024 numbers; filled by pnpm manuals:load
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // HNSW index = a map of "which pages are close to which", so meaning search stays fast with thousands of pages.
+  // vector_cosine_ops: closeness is measured by cosine distance, the same <=> the search uses
+  (table) => [index("manual_chunks_embedding_idx").using("hnsw", table.embedding.op("vector_cosine_ops"))],
+);
 
 export type ManualChunk = typeof manualChunks.$inferSelect;

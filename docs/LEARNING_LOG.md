@@ -840,3 +840,27 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Neon (the demo database) was loaded with a one-off ` DATABASE_URL="..." pnpm manuals:load` (leading space keeps the password out of shell history; a variable set on the command line wins over `--env-file`).
 - Gotcha: `ECONNREFUSED 127.0.0.1:5432` = local Postgres not running → open Docker Desktop, `docker compose up -d`.
 - *Interview:* "My load script is idempotent: it replaces a manual's chunks in one transaction, so re-running it after a manual changes never creates duplicates."
+
+---
+
+## 2026-12-19 · Sprint 5 Session 3: hybrid search over the repair manuals
+
+### HNSW index
+- An **index** is a separate structure Postgres keeps next to a table (not rows in it). Postgres builds it, keeps it up to date on every insert/delete, and decides by itself when to use it.
+- **HNSW** (from pgvector) links each page's embedding to its nearby pages, with a few "highway" layers on top. A search hops from neighbor to closer neighbor instead of measuring the distance to every page. It's approximate but much faster on thousands of pages; with 6 pages Postgres just reads them all.
+- In Drizzle: `index("manual_chunks_embedding_idx").using("hnsw", table.embedding.op("vector_cosine_ops"))` in `schema.ts` → `pnpm db:generate` writes `CREATE INDEX … USING hnsw` (migration 0013). `vector_cosine_ops` = measure closeness with cosine distance (`<=>`), the same as the search.
+- *Interview:* "I added a pgvector HNSW index with cosine ops so nearest-neighbor search scales past a full table scan."
+
+### Hybrid search
+- Two searches over the same `manual_chunks` table: **meaning search** (`ORDER BY embedding <=> question`, Drizzle's `cosineDistance`) and **code search** (pages whose text contains the exact error code, `ILIKE '%E101%'`).
+- Why both: an error code like "E310" has no meaning for an embedding, so meaning search alone can miss it; plain words like "money stuck" have no code, so they need meaning search.
+- The question's embedding is never stored: it lives in memory for one search. Only the pages are stored. The search ranks whole rows, so a result is a whole page (`content` column).
+- `findErrorCodes()` picks codes out of the question with a regex (1–3 letters + 2–5 digits). No code → no second query.
+- *Interview:* "Riley searches by error code, so I built hybrid retrieval: vector similarity plus exact code matching over the same chunks."
+
+### Reciprocal Rank Fusion (RRF)
+- Merges two ranked lists: each list gives a page `1 / (60 + place)`; a page found by both lists gets points twice and rises to the top.
+- Uses places, not raw scores, because a cosine distance and a yes/no match can't be added. 60 is the standard constant.
+- Tested from the terminal first with `pnpm manuals:search "E101 on the screen"` (pages 3 and 2, "meaning + code"), then on the new `/repairs` page (plain GET form, `?q=`).
+- This is the **R** (retrieval) in RAG; Session 4 adds the **G**: Claude answers from these pages with page numbers, or says "not in the manuals".
+- *Interview:* "I fused the vector and keyword result lists with Reciprocal Rank Fusion, which merges by rank so the two scoring scales never have to match."

@@ -124,6 +124,17 @@ export default async function Home() {
           </span>
           <span className="text-dim">See money →</span>
         </NextLink>
+
+        <NextLink
+          href="/repairs"
+          className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
+        >
+          <span>
+            <span className="block font-num text-2xl font-bold">Repair help</span>
+            <span className="text-sm text-dim">Search the manuals by error code or problem</span>
+          </span>
+          <span className="text-dim">Search →</span>
+        </NextLink>
       </header>
 
       <section className="px-4 pt-5">

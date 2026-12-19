@@ -1,0 +1,1 @@
+CREATE INDEX "manual_chunks_embedding_idx" ON "manual_chunks" USING hnsw ("embedding" vector_cosine_ops);

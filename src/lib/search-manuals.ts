@@ -4,20 +4,34 @@
 //   2. Code search: pages that contain the exact error code from the question, like "E101"
 //      (a code has no "meaning" for an embedding, so meaning search alone can miss it)
 // The two lists are merged with Reciprocal Rank Fusion (RRF): a page high in BOTH lists wins.
-import { cosineDistance, ilike, isNotNull, or } from "drizzle-orm";
+import { cosineDistance, ilike, inArray, isNotNull, or } from "drizzle-orm";
 
 import { db } from "../db";
 import { manualChunks } from "../db/schema";
 import { embed } from "./embeddings";
 
-export type ManualHit = {
+// One manual page, as stored
+export type ManualPage = {
   id: number;
   manual: string;
   model: string;
   page: number;
   content: string;
+};
+
+// A page found by the search, plus how it was found
+export type ManualHit = ManualPage & {
   foundBy: ("meaning" | "code")[]; // which search(es) found this page
   score: number; // RRF score: higher = better match (only used to sort)
+};
+
+// The columns both functions below read (never the embedding: 1,024 numbers nobody looks at)
+const columns = {
+  id: manualChunks.id,
+  manual: manualChunks.manual,
+  model: manualChunks.model,
+  page: manualChunks.page,
+  content: manualChunks.content,
 };
 
 const LIST_SIZE = 10; // how many pages each search hands to the merge
@@ -32,14 +46,6 @@ export function findErrorCodes(question: string): string[] {
 export async function searchManuals(question: string, limit = 3): Promise<ManualHit[]> {
   const [questionEmbedding] = await embed([question], "query"); // "query" side, same model as the pages
   const distance = cosineDistance(manualChunks.embedding, questionEmbedding); // SQL: embedding <=> question
-
-  const columns = {
-    id: manualChunks.id,
-    manual: manualChunks.manual,
-    model: manualChunks.model,
-    page: manualChunks.page,
-    content: manualChunks.content,
-  };
 
   // 1. Meaning search: closest pages first (the HNSW index makes this fast on big manuals)
   const byMeaning = await db
@@ -75,4 +81,10 @@ export async function searchManuals(question: string, limit = 3): Promise<Manual
   addList(byCode, "code");
 
   return [...merged.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+// Loads pages we already found, by id, in the same order. No Voyage call, just our database
+export async function getManualPages(ids: number[]): Promise<ManualPage[]> {
+  const rows = await db.select(columns).from(manualChunks).where(inArray(manualChunks.id, ids));
+  return ids.flatMap((id) => rows.find((row) => row.id === id) ?? []); // an id that's gone is skipped
 }

@@ -864,3 +864,26 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Tested from the terminal first with `pnpm manuals:search "E101 on the screen"` (pages 3 and 2, "meaning + code"), then on the new `/repairs` page (plain GET form, `?q=`).
 - This is the **R** (retrieval) in RAG; Session 4 adds the **G**: Claude answers from these pages with page numbers, or says "not in the manuals".
 - *Interview:* "I fused the vector and keyword result lists with Reciprocal Rank Fusion, which merges by rank so the two scoring scales never have to match."
+
+---
+
+## 2026-12-21 · Sprint 5 Session 4: Claude answers repair questions with page citations
+
+### Grounding
+- Search always returns the closest 3 pages, even when none of them answer the question. "Closest" is not "correct".
+- **Grounding** = the model may only answer from the pages we send, like an open-book exam. The rules (system prompt) say "Use only the pages you are given", and the message holds the 3 pages plus the question (`src/app/repairs/ai.ts`).
+- This is the **G** (generation) in RAG: `searchManuals()` finds the pages, `answerFromPages()` writes the answer from them.
+- *Interview:* "I ground the model in retrieved manual pages, so it answers from our sources instead of general knowledge."
+
+### Citation, checked by code
+- Claude fills in a form (structured output, Zod): `found`, plus steps that each carry a `source` number (1, 2 or 3).
+- A prompt rule is a strong request, not a guarantee. So the server checks every source number. If one points at a page we never sent, the whole answer is thrown away: a repair with a missing step is worse than no answer.
+- The check proves the page exists, not that the step says what the page says. That's why each step links to its page, and why evals come next (Sprint 6).
+- The browser sends back only the page **ids**; the server loads the text from our own database. Anyone can change what a browser sends, but this way nobody can slip in their own "manual page".
+- Bug found on the first real test: searching again for the answer meant 2 Voyage calls per question, and the free tier allows 3 a minute (`429` = too many requests). Loading the pages by id cut it to 1.
+- *Interview:* "Every step cites its source page, and the server rejects the answer if a citation points at a page we never retrieved."
+
+### Abstain
+- **Abstain** = say "Not in the manuals" on purpose instead of guessing. `found: false` is part of the form, so "I don't know" is a normal answer, not an error.
+- Tested with a question the manual doesn't cover ("how do I change the wifi password").
+- *Interview:* "I gave the model an explicit way to say it doesn't know, because a wrong repair step costs more than no answer."

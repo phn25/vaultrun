@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 
+import { Fold } from "@/components/Fold";
 import { PasscodeInput } from "@/components/PasscodeInput";
 import { SaveButton } from "@/components/SaveButton";
 
@@ -17,13 +18,6 @@ type Props = {
 const maxReceiptBytes = 4 * 1024 * 1024; // 4 MB, same limit the server checks in receipts.ts
 const nothingYet: ExpenseFormState = { error: null, saved: null, values: {} };
 
-// Too big? The browser says so right away, before sending anything
-function checkReceipt(input: HTMLInputElement) {
-  const file = input.files?.[0];
-  input.setCustomValidity(file && file.size > maxReceiptBytes ? "Receipt is too big (4 MB max). Pick a smaller one." : "");
-  input.reportValidity(); // show the message now, not only at Save
-}
-
 export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
   // state = the server's last answer. formAction = what the form sends to (it calls addExpense)
   const [state, formAction] = useActionState(addExpense, nothingYet);
@@ -31,14 +25,17 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
   const fileInput = useRef<HTMLInputElement>(null); // a handle on the real file box on the page
   const form = useRef<HTMLFormElement>(null); // a handle on the whole form, to fill in its boxes
   const [dragging, setDragging] = useState(false); // true while a file hovers over the drop zone
-  const [hasReceipt, setHasReceipt] = useState(false); // a receipt is picked: show "Fill in from receipt"
+  const [receipt, setReceipt] = useState<{ name: string; tooBig: boolean } | null>(null); // the picked receipt
   const [aiReading, setAiReading] = useState(false); // true while Claude reads (a few seconds)
   const [aiMessage, setAiMessage] = useState<{ ok: boolean; text: string } | null>(null); // what the AI did
 
   // A receipt was picked or dropped (or taken away)
   function receiptChanged(input: HTMLInputElement) {
-    checkReceipt(input);
-    setHasReceipt(Boolean(input.files?.length));
+    const file = input.files?.[0];
+    const tooBig = file !== undefined && file.size > maxReceiptBytes;
+    // Too big? The browser stops the save, before sending anything
+    input.setCustomValidity(tooBig ? "Receipt is too big (4 MB max). Pick a smaller one." : "");
+    setReceipt(file ? { name: file.name, tooBig } : null);
     setAiMessage(null); // a new receipt: the old AI message no longer applies
   }
 
@@ -99,13 +96,13 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
       action={formAction}
       // After a save React empties the form (that fires "reset"): hide the AI button and message too
       onReset={() => {
-        setHasReceipt(false);
+        setReceipt(null);
         setAiMessage(null);
       }}
-      className="mt-5 flex flex-col gap-4"
+      className="mt-4 flex flex-col gap-3"
     >
-      {/* Drop zone: on a laptop, drag a receipt from a folder onto the dashed box.
-          On a phone, tap "Choose file" as before (phones can't drag files) */}
+      {/* One line for the receipt. On a phone, tap it: camera, photos or files.
+          On a laptop, tap it or drag a receipt from a folder onto the dashed box */}
       <div
         onDragOver={(event) => {
           event.preventDefault(); // "yes, you may drop here" (without it the browser opens the file)
@@ -120,29 +117,35 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
           input.files = event.dataTransfer.files; // put the dropped file in the file box, as if picked
           receiptChanged(input);
         }}
-        className={`rounded-xl border-2 border-dashed p-3 ${dragging ? "border-route bg-edge" : "border-edge"}`}
+        className={`rounded-xl border-2 border-dashed ${dragging ? "border-route bg-edge" : "border-edge"}`}
       >
-        <label className="flex flex-col gap-1">
-          <span className="font-bold">Receipt (optional)</span>
-          {/* On a phone this offers the camera, photos or files. Only types the AI can read */}
+        {/* The whole line is the label, so a tap anywhere opens the file picker */}
+        <label className="relative flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 has-focus-visible:outline-3 has-focus-visible:outline-route">
+          <span className="shrink-0 font-bold">{receipt ? "Receipt" : "Add a receipt"}</span>
+          {/* sr-only: the browser's own file box is there, but not drawn. Only types the AI can read */}
           <input
             ref={fileInput}
             name="receipt"
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
             onChange={(event) => receiptChanged(event.currentTarget)}
-            className="rounded-lg border border-edge bg-panel p-3 text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-edge file:px-3 file:py-2 file:font-bold file:text-ink"
+            className="sr-only"
           />
-          <span className="text-sm text-dim">
-            {dragging ? "Let go to add this receipt" : "Photo, screenshot or PDF, up to 4 MB. Or drag one here."}
+          <span className={`min-w-0 truncate text-sm ${receipt?.tooBig ? "text-bad" : "text-dim"}`}>
+            {dragging
+              ? "Let go to add this receipt"
+              : receipt?.tooBig
+                ? "Too big (4 MB max)"
+                : (receipt?.name ?? "Photo, screenshot or PDF")}
           </span>
         </label>
       </div>
 
-      {askPasscode && <PasscodeInput label="Demo passcode (only for receipts and AI)" />}
+      {/* The demo passcode is only for receipts and AI, so it waits until one is picked */}
+      {askPasscode && receipt && <PasscodeInput label="Demo passcode (only for receipts and AI)" />}
 
       {/* Only once a receipt is picked. type="button": it reads, it never saves */}
-      {hasReceipt && (
+      {receipt && !receipt.tooBig && (
         <button
           type="button"
           onClick={fillFromReceipt}
@@ -162,18 +165,6 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
       )}
 
       <label className="flex flex-col gap-1">
-        <span className="font-bold">Date</span>
-        <input
-          name="date"
-          type="date"
-          defaultValue={typed.date ?? today}
-          max={today}
-          required
-          className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink [color-scheme:dark]"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1">
         <span className="font-bold">Paid to</span>
         <input
           name="vendor"
@@ -185,23 +176,38 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
         />
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-bold">Amount</span>
-        {/* "$" sits in front of the box; the box itself always starts empty */}
-        <span className="flex items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
-          <span className="pl-3 font-num text-2xl text-dim">$</span>
+      {/* Two short boxes share one line */}
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="font-bold">Amount</span>
+          {/* "$" sits in front of the box; the box itself always starts empty */}
+          <span className="flex flex-1 items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
+            <span className="pl-3 font-num text-2xl text-dim">$</span>
+            <input
+              name="amount"
+              type="text"
+              inputMode="decimal"
+              pattern="\d+(\.\d{1,2})?"
+              title="Dollars and cents, like 34.99"
+              defaultValue={typed.amount}
+              required
+              className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+            />
+          </span>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="font-bold">Date</span>
           <input
-            name="amount"
-            type="text"
-            inputMode="decimal"
-            pattern="\d+(\.\d{1,2})?"
-            title="Dollars and cents, like 34.99"
-            defaultValue={typed.amount}
+            name="date"
+            type="date"
+            defaultValue={typed.date ?? today}
+            max={today}
             required
-            className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+            className="w-full min-w-0 flex-1 rounded-lg border border-edge bg-panel p-3 text-lg text-ink [color-scheme:dark]"
           />
-        </span>
-      </label>
+        </label>
+      </div>
 
       <fieldset>
         <legend className="mb-1 font-bold">Category</legend>
@@ -248,15 +254,18 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
         </select>
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-bold">Note (optional)</span>
-        <input
-          name="note"
-          defaultValue={typed.note}
-          placeholder="What it was for"
-          className="rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim"
-        />
-      </label>
+      {/* Rarely needed, so it opens on tap. A closed note is still sent with the form */}
+      <Fold title={<span className="font-bold">Add a note</span>}>
+        <div className="px-3 pb-3">
+          <input
+            name="note"
+            aria-label="Note (optional)"
+            defaultValue={typed.note}
+            placeholder="What it was for"
+            className="w-full rounded-lg border border-edge bg-page p-3 text-lg text-ink placeholder:text-dim"
+          />
+        </div>
+      </Fold>
 
       {/* The server's answer, right above the button. role="alert" = screen readers read it out */}
       {state.error && (

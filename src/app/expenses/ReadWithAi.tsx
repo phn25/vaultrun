@@ -34,7 +34,7 @@ export function ReadWithAi({ expenseId, askPasscode }: Props) {
   return (
     // <details> opens and closes by itself, no React state needed
     <details className="mt-1">
-      <summary className="cursor-pointer text-sm text-ink underline">Read with AI</summary>
+      <summary className="cursor-pointer py-3 text-sm text-ink underline">Read with AI</summary>
 
       {/* Once the AI has answered, the button goes away: asking again would cost another call */}
       {!reading && (

@@ -915,3 +915,11 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - A manual page is official. A note is what worked once, on one machine. The prompt tells Claude to word a note as something to check, and to follow the manual if they disagree.
 - Limit found while testing: a page that says "see page 1" doesn't bring page 1 along, so a safety step written only there can be missing from the answer. A good case for the evals in Sprint 6.
 - *Interview:* "My assistant cites two kinds of sources, and the prompt ranks the official manual above personal notes."
+
+### Answer first, sources on tap (same day)
+- Before: Search showed 5 cards, then a second button asked Claude. Now one tap runs both steps in one server action: search, then Claude. A source opens under its step when its link is tapped.
+- The search form used to be a GET form, which puts what you type in the page's address. The new form also carries the demo passcode, and a secret must never be in an address (it ends up in browser history and server logs). A server action sends it in the request body instead.
+- If Claude can't answer (wrong passcode, too many requests), the screen shows the closest matches. That's graceful degradation again: a bit less, not nothing.
+- The house button is one shared component, `src/components/HomeLink.tsx`, used by 8 pages, so changing the icon later is a one-file edit. An icon has no words, so `aria-label="Home"` gives screen readers (and the browser tests) a name for it.
+- The home screen had four copies of the same box. Now it's one component, `src/components/HomeRow.tsx`, used four times with different props (link, icon, title, label). Same look everywhere, and a change happens in one place.
+- *Interview:* "The answer comes first and each citation expands in place, so the screen stays simple but every step can still be checked."

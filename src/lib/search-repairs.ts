@@ -33,7 +33,6 @@ const LIST_SIZE = 10; // how many results each search hands to the merge
 const RRF_K = 60; // standard RRF constant: softens the gap between 1st and 2nd place
 const MAX_PAGES = 3; // each kind has its own limit, so many notes can't push out
 const MAX_NOTES = 2; // the manual page that says "turn the power off first"
-export const MAX_SOURCES = MAX_PAGES + MAX_NOTES;
 
 // The columns we read from each table (never the embedding: 1,024 numbers nobody looks at)
 const pageColumns = {
@@ -168,20 +167,4 @@ export async function searchRepairs(question: string): Promise<RepairHit[]> {
   const pages = best.filter((hit) => hit.kind === "page").slice(0, MAX_PAGES);
   const notes = best.filter((hit) => hit.kind === "note").slice(0, MAX_NOTES);
   return [...pages, ...notes].sort((a, b) => b.score - a.score);
-}
-
-// Loads what the search already found, by key, in the same order. No Voyage call, just our database
-export async function getRepairSources(keys: string[]): Promise<RepairSource[]> {
-  const ids = (kind: string) =>
-    keys.filter((key) => key.startsWith(`${kind}-`)).map((key) => Number(key.slice(kind.length + 1))); // "note-5" → 5
-
-  const pages = await db.select(pageColumns).from(manualChunks).where(inArray(manualChunks.id, ids("page")));
-  const notes = await db
-    .select(noteColumns)
-    .from(repairNotes)
-    .innerJoin(machines, eq(repairNotes.machineId, machines.id))
-    .where(inArray(repairNotes.id, ids("note")));
-
-  const sources = [...pages.map(pageSource), ...notes.map(noteSource)];
-  return keys.flatMap((key) => sources.find((source) => source.key === key) ?? []); // one that's gone is skipped
 }

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // Home → Money page: months with revenue, expenses and profit; tap a month to split it by machine
 test("money page by month and by machine", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /See money/ }).click();
+  await page.getByRole("link", { name: /Revenue, profit and miles/ }).click();
   await expect(page.getByRole("heading", { name: "Money", level: 1 })).toBeVisible();
 
   // 6 month cards, each with a profit number

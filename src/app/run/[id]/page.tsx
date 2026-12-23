@@ -88,7 +88,7 @@ export default async function RunPage({
       <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
         <h1 className="text-2xl font-bold">Run complete</h1>
         <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
-        <dl className="mt-6 grid max-w-sm grid-cols-2 gap-y-2">
+        <dl className="mt-6 grid grid-cols-2 gap-y-2">
           <dt className="text-dim">Miles</dt>
           <dd className="text-right font-semibold">{(run.endOdometer ?? run.startOdometer) - run.startOdometer}</dd>
           <dt className="text-dim">Loaded</dt>
@@ -98,7 +98,7 @@ export default async function RunPage({
           <dt className="text-dim">Took home</dt>
           <dd className="text-right font-semibold">${tookHome.toLocaleString("en-US")}</dd>
         </dl>
-        {run.differenceNote && <p className="mt-4 max-w-sm text-sm text-dim">Note: {run.differenceNote}</p>}
+        {run.differenceNote && <p className="mt-4 text-sm text-dim">Note: {run.differenceNote}</p>}
       </main>
     );
   }
@@ -109,9 +109,9 @@ export default async function RunPage({
       <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
         <h1 className="text-2xl font-bold">Run cancelled</h1>
         <p className="mt-1 text-sm text-dim">Run on {run.date}</p>
-        <p className="mt-4 max-w-sm">Every amount was put back where it came from. Nothing was deleted.</p>
-        {run.differenceNote && <p className="mt-2 max-w-sm text-sm text-dim">Reason: {run.differenceNote}</p>}
-        <NextLink href="/" className="mt-6 block max-w-sm rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold">
+        <p className="mt-4">Every amount was put back where it came from. Nothing was deleted.</p>
+        {run.differenceNote && <p className="mt-2 text-sm text-dim">Reason: {run.differenceNote}</p>}
+        <NextLink href="/" className="mt-6 block rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold">
           Back to home
         </NextLink>
       </main>
@@ -124,7 +124,7 @@ export default async function RunPage({
       <h1 className="mt-2 text-2xl font-bold">Run on {run.date}</h1>
       <p className="mt-1 text-sm text-dim">Starting odometer: {run.startOdometer}</p>
 
-      <div className="mt-6 grid max-w-sm grid-cols-3 gap-3">
+      <div className="mt-6 grid grid-cols-3 gap-3">
         <div className="rounded-lg border border-edge bg-panel p-3">
           <p className="text-sm text-dim">In the bag</p>
           <p className="text-xl font-bold">${inTheBag.toLocaleString("en-US")}</p>
@@ -139,7 +139,7 @@ export default async function RunPage({
         </div>
       </div>
 
-      <form action={withdrawFromBank} className="mt-6 flex max-w-sm flex-col gap-4">
+      <form action={withdrawFromBank} className="mt-6 flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Bank stop</h2>
         <input type="hidden" name="runId" value={run.id} />
 
@@ -181,7 +181,7 @@ export default async function RunPage({
       </form>
 
       {!atmRun && (
-        <section className="mt-8 max-w-sm">
+        <section className="mt-8">
           <h2 className="text-lg font-semibold">Are you doing an ATM run today?</h2>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <NextLink
@@ -201,7 +201,7 @@ export default async function RunPage({
       )}
 
       {atmRun && (
-        <section className="mt-8 max-w-sm">
+        <section className="mt-8">
           <h2 className="text-lg font-semibold">Areas, in driving order</h2>
           {pickedAreas.length === 0 && <p className="mt-1 text-sm text-dim">Tap the area you&apos;ll drive to first.</p>}
           <ol className="mt-2 list-decimal pl-6">
@@ -224,7 +224,7 @@ export default async function RunPage({
       )}
 
       {stops.length > 0 && (
-        <section className="mt-8 max-w-sm">
+        <section className="mt-8">
           <h2 className="text-lg font-semibold">Stops</h2>
           <p className="text-sm text-dim">
             {stopsDone} of {stops.length} stops done
@@ -303,13 +303,13 @@ export default async function RunPage({
 
       <NextLink
         href={`/run/${run.id}/finish`}
-        className="mt-8 block max-w-sm rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold"
+        className="mt-8 block rounded-lg border border-edge bg-panel p-3 text-center text-lg font-semibold"
       >
         Finish run
       </NextLink>
 
       {/* <details> = a fold-out box: closed until she taps the line, no JavaScript needed */}
-      <details className="mt-8 max-w-sm">
+      <details className="mt-8">
         <summary className="cursor-pointer text-dim underline">Started this run by mistake?</summary>
         <form action={cancelRun} className="mt-3 flex flex-col gap-3">
           <input type="hidden" name="runId" value={run.id} />

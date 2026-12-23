@@ -59,7 +59,7 @@ export default async function FinishPage({
 
       {!checked && (
         // No action = a plain GET form: it just adds ?end=…&count=… to this page's address
-        <form className="mt-6 flex max-w-sm flex-col gap-4">
+        <form className="mt-6 flex flex-col gap-4">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">Ending odometer</span>
             <input
@@ -101,7 +101,7 @@ export default async function FinishPage({
       )}
 
       {checked && (
-        <form action={finishRun} className="mt-6 flex max-w-sm flex-col gap-4">
+        <form action={finishRun} className="mt-6 flex flex-col gap-4">
           <input type="hidden" name="runId" value={run.id} />
           <input type="hidden" name="endOdometer" value={endOdometer} />
           <input type="hidden" name="countedLeftover" value={counted} />

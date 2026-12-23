@@ -39,7 +39,7 @@ export default async function CashPage() {
       <h1 className="mt-2 text-2xl font-bold">Cash at home</h1>
       <p className="text-3xl font-bold">${atHome.toLocaleString("en-US")}</p>
 
-      <form action={moveCash} className="mt-6 flex max-w-sm flex-col gap-4">
+      <form action={moveCash} className="mt-6 flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Move cash (not on a run)</h2>
 
         <label className="flex flex-col gap-1">
@@ -93,7 +93,7 @@ export default async function CashPage() {
       </form>
 
       {recent.length > 0 && (
-        <section className="mt-8 max-w-sm">
+        <section className="mt-8">
           <h2 className="text-lg font-semibold">Last moves outside a run</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {recent.map((move) => (

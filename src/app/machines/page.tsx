@@ -66,9 +66,9 @@ export default async function MachinesPage() {
                   </p>
                   <NextLink
                     href={`/machines/${m.id}`}
-                    className="mt-3 block rounded-lg border border-edge bg-page p-3 text-center font-bold active:bg-edge focus-visible:outline-3 focus-visible:outline-route"
+                    className="mt-3 block rounded-lg bg-go p-3 text-center text-base font-bold text-go-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98]"
                   >
-                    Open machine
+                    Full details
                   </NextLink>
                 </div>
               </Fold>

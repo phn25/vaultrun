@@ -11,6 +11,7 @@ test("withdrawals chart slider", async ({ page }) => {
   // Slide down to 4 weeks → one bar per day. toPass = try again until it works: right after
   // the page loads, React may not be listening to the slider yet (a real person is never that fast)
   await expect(async () => {
+    await page.getByRole("slider").fill("5"); // move away first, so every new try is a real change
     await page.getByRole("slider").fill("4");
     await expect(page.getByText("Show the last 4 weeks")).toBeVisible({ timeout: 500 });
   }).toPass();

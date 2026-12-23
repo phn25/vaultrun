@@ -4,8 +4,9 @@ import { connection } from "next/server";
 
 import { dollars } from "@/app/expenses/money";
 import { cashAtHome } from "@/app/run/bag";
+import { Fold } from "@/components/Fold";
 import { HomeRow } from "@/components/HomeRow";
-import { statusLabels } from "@/components/MachineCard";
+import { dotColors, statusLabels } from "@/components/machine-status";
 import { db } from "@/db";
 import { cashMoves, expenses, machines, runs, type Machine, type MachineStatus } from "@/db/schema";
 
@@ -14,13 +15,6 @@ const problemRank: Record<MachineStatus, number> = {
   offline: 0,
   "needs-service": 1,
   active: 2,
-};
-
-// Status dot color for each machine status (tokens from globals.css)
-const dotColors: Record<MachineStatus, string> = {
-  active: "bg-ok",
-  "needs-service": "bg-warn",
-  offline: "bg-bad",
 };
 
 export default async function Home() {
@@ -104,15 +98,7 @@ export default async function Home() {
         <p className="text-dim">Tap a machine for its details.</p>
 
         {[...byArea].map(([area, list]) => (
-          <div key={area} className="mt-4 overflow-hidden rounded-xl border border-edge bg-panel">
-            <div className="flex items-baseline justify-between px-4 py-3">
-              <h3 className="font-bold">{area}</h3>
-              <span className="text-sm text-dim">{list.length} machines</span>
-            </div>
-            {list.map((m) => (
-              <MachineRow key={m.id} machine={m} />
-            ))}
-          </div>
+          <AreaBox key={area} area={area} list={list} />
         ))}
       </section>
 
@@ -135,6 +121,48 @@ function Stat({ value, label, color = "", divider = false }: { value: string | n
     <div className={`px-3 py-2 ${divider ? "border-l border-edge" : ""}`}>
       <p className={`font-num text-2xl font-bold ${color}`}>{value}</p>
       <p className="text-sm text-dim">{label}</p>
+    </div>
+  );
+}
+
+// One area: problem machines always show, the running ones open on tap.
+// Nothing wrong in the area? Then the whole box is one line, "North · 7 running"
+function AreaBox({ area, list }: { area: string; list: Machine[] }) {
+  const problems = list.filter((m) => m.status !== "active");
+  const running = list.filter((m) => m.status === "active");
+
+  return (
+    <div className="mt-4 overflow-hidden rounded-xl border border-edge bg-panel">
+      {problems.length > 0 && (
+        <>
+          <div className="flex items-baseline justify-between px-4 py-3">
+            <h3 className="font-bold">{area}</h3>
+            <span className="text-sm text-dim">{list.length} machines</span>
+          </div>
+          {problems.map((m) => (
+            <MachineRow key={m.id} machine={m} />
+          ))}
+        </>
+      )}
+
+      {running.length > 0 && (
+        <div className={problems.length > 0 ? "border-t border-edge" : ""}>
+          <Fold
+            boxed={false}
+            title={
+              <span className="flex items-center gap-2">
+                {problems.length === 0 && <span className="mr-1 font-bold">{area}</span>}
+                <span className={`size-2.5 rounded-full ${dotColors.active}`} />
+                {running.length} running
+              </span>
+            }
+          >
+            {running.map((m) => (
+              <MachineRow key={m.id} machine={m} />
+            ))}
+          </Fold>
+        </div>
+      )}
     </div>
   );
 }

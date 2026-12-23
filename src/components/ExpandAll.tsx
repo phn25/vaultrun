@@ -20,16 +20,17 @@ export function ExpandAll() {
   }
 
   return (
-    // hidden lg:flex = computers only. On a phone Riley opens just the one she needs
+    // Phone: a small square with only the icon (size-11). Computer (lg): the icon and the words
     <button
       type="button"
       onClick={toggleAll}
-      className="hidden shrink-0 items-center gap-2 rounded-lg border border-edge bg-panel py-2 pr-4 pl-3 font-bold hover:bg-edge focus-visible:outline-3 focus-visible:outline-route lg:flex"
+      className="flex size-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-edge bg-panel font-bold hover:bg-edge focus-visible:outline-3 focus-visible:outline-route lg:size-auto lg:py-2 lg:pr-4 lg:pl-3"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-route stroke-2" strokeLinecap="round" strokeLinejoin="round">
         {expanded ? icons.collapse : icons.expand}
       </svg>
-      {expanded ? "Collapse all" : "Expand all"}
+      {/* sr-only: not drawn on a phone, but screen readers (and the tests) still read it */}
+      <span className="sr-only lg:not-sr-only">{expanded ? "Collapse all" : "Expand all"}</span>
     </button>
   );
 }

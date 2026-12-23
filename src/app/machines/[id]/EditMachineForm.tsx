@@ -1,6 +1,6 @@
 import NextLink from "next/link";
 
-import { statusLabels } from "@/components/MachineCard";
+import { statusLabels } from "@/components/machine-status";
 import { SaveButton } from "@/components/SaveButton";
 import { statusEnum, type Machine } from "@/db/schema";
 

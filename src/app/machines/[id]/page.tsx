@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { Fold } from "@/components/Fold";
 import { HomeLink, MachinesLink } from "@/components/HomeLink";
 import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
@@ -80,16 +81,24 @@ export default async function MachineDetailPage({
         {editing ? (
           <EditMachineForm machine={machine} />
         ) : (
-          <dl className="divide-y divide-edge rounded-lg border border-edge bg-panel">
-            <Row label="Status" value={statusLabels[machine.status]} />
-            <Row label="Area" value={machine.area} />
-            <Row label="Model" value={machine.model} />
-            <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
-            <Row label="Tap to pay (NFC)" value={machine.hasNfc ? "Yes" : "No"} />
-            <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
-            <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
-            <Row label="Machine ID" value={machine.id} />
-          </dl>
+          <div className="divide-y divide-edge rounded-xl border border-edge bg-panel">
+            {/* Always visible: what Riley checks most */}
+            <dl className="divide-y divide-edge">
+              <Row label="Status" value={statusLabels[machine.status]} />
+              <Row label="Last load" value={lastLoadText(loads.get(machine.id))} />
+              <Row label="Target float" value={`$${machine.targetFloat.toLocaleString()}`} />
+            </dl>
+            {/* Opens on tap: what she needs once in a while */}
+            <Fold boxed={false} title={<span className="text-sm font-bold">Model, serial number and more</span>}>
+              <dl className="divide-y divide-edge border-t border-edge">
+                <Row label="Area" value={machine.area} />
+                <Row label="Model" value={machine.model} />
+                <Row label="Serial number" value={machine.serialNumber ?? "Not set"} />
+                <Row label="Tap to pay (NFC)" value={machine.hasNfc ? "Yes" : "No"} />
+                <Row label="Machine ID" value={machine.id} />
+              </dl>
+            </Fold>
+          </div>
         )}
 
         <WithdrawalsChart days={days} />
@@ -97,13 +106,18 @@ export default async function MachineDetailPage({
 
       {/* Fixes: what went wrong here before and what solved it. Hidden while editing the machine */}
       {!editing && (
-        <section className="mt-8 gap-6 lg:grid lg:grid-cols-2 lg:items-start">
-          <div>
-            <h2 className="text-xl font-bold">Fixes</h2>
-            {fixes.length === 0 && <p className="mt-2 text-dim">No fixes saved for this machine yet.</p>}
-            <ul className="mt-2 flex flex-col gap-3">
+        <section className="mt-4 grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-6">
+          <Fold
+            title={
+              <span className="font-bold">
+                Fixes <span className="font-normal text-dim">({fixes.length})</span>
+              </span>
+            }
+          >
+            {fixes.length === 0 && <p className="px-4 pb-4 text-dim">No fixes saved for this machine yet.</p>}
+            <ul>
               {fixes.map((note) => (
-                <li key={note.id} className="rounded-lg border border-edge bg-panel p-3">
+                <li key={note.id} className="border-t border-edge px-4 py-3">
                   <p className="font-bold break-words">
                     {note.errorCode && `${note.errorCode}: `}
                     {note.problem}
@@ -115,8 +129,10 @@ export default async function MachineDetailPage({
                 </li>
               ))}
             </ul>
-          </div>
-          <FixForm machineId={machine.id} askPasscode={Boolean(process.env.DEMO_PASSCODE)} />
+          </Fold>
+          <Fold title={<span className="font-bold">Save a fix</span>}>
+            <FixForm machineId={machine.id} askPasscode={Boolean(process.env.DEMO_PASSCODE)} />
+          </Fold>
         </section>
       )}
     </main>
@@ -126,7 +142,7 @@ export default async function MachineDetailPage({
 // One label-left, value-right line in the details list
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 p-3 text-sm">
+    <div className="flex justify-between gap-4 px-4 py-3 text-sm">
       <dt className="text-dim">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>

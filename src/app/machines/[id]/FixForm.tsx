@@ -7,7 +7,7 @@ import { SaveButton } from "@/components/SaveButton";
 
 import { saveRepairNote, type FixFormState } from "./actions";
 
-const box = "rounded-lg border border-edge bg-panel p-3 text-lg text-ink placeholder:text-dim";
+const box = "rounded-lg border border-edge bg-page p-3 text-lg text-ink placeholder:text-dim";
 const nothingYet: FixFormState = { error: null, saved: null, values: {} };
 
 // "Save a fix" on the machine page. Repair help searches what's saved here
@@ -17,8 +17,7 @@ export function FixForm({ machineId, askPasscode }: { machineId: string; askPass
   const typed = state.values; // handed back after an error, empty after a save
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-4 lg:mt-0">
-      <h2 className="text-xl font-bold">Save a fix</h2>
+    <form action={formAction} className="flex flex-col gap-4 px-4 pt-1 pb-4">
       <input type="hidden" name="machineId" value={machineId} />
 
       <label className="flex flex-col gap-1">

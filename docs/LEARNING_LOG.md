@@ -935,3 +935,11 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - A flaky test (passes most times, fails sometimes) had a real cause: it moved the slider before React was listening, then kept setting the same value, which counts as no change. Now it moves away first, so every retry is a real change.
 - Tests had to change with the screens: Playwright's `getByRole` skips hidden things, so a test opens a fold first, like a person would.
 - *Interview:* "I used progressive disclosure to cut five mobile pages to about one screen each, with native `<details>` so it needed no client-side JavaScript."
+
+
+### iPhone date box (same day, last fix)
+- **`box-sizing`:** decides if padding and border count inside a box's width or get added on top. iPhones add them on top for date inputs, so a `w-full` date box stuck out by 26px (24 of padding, 2 of border) and the page slid sideways.
+- The fix: the border and padding sit on an outer box, and the date input inside has none, so there is nothing extra to add.
+- Chrome's phone view only changes the screen size. It is still Chrome, so iPhone-only bugs need a real iPhone.
+- Page titles, form buttons and money boxes now use the same font and size on every page except Home.
+- *Interview:* "A layout bug only showed on a real iPhone, so I measured the overflow, matched it to the padding, and fixed the cause."

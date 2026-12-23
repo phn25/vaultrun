@@ -182,7 +182,7 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
           <span className="font-bold">Amount</span>
           {/* "$" sits in front of the box; the box itself always starts empty */}
           <span className="flex flex-1 items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
-            <span className="pl-3 font-num text-2xl text-dim">$</span>
+            <span className="pl-3 text-lg text-dim">$</span>
             <input
               name="amount"
               type="text"
@@ -191,21 +191,24 @@ export function ExpenseForm({ today, askPasscode, categories, areas }: Props) {
               title="Dollars and cents, like 34.99"
               defaultValue={typed.amount}
               required
-              className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+              className="w-full bg-transparent p-3 pl-1 text-lg text-ink outline-none"
             />
           </span>
         </label>
 
         <label className="flex flex-col gap-1">
           <span className="font-bold">Date</span>
-          <input
-            name="date"
-            type="date"
-            defaultValue={typed.date ?? today}
-            max={today}
-            required
-            className="w-full min-w-0 flex-1 rounded-lg border border-edge bg-panel p-3 text-lg text-ink [color-scheme:dark]"
-          />
+          {/* The border and padding sit on this outer box: iPhones add a date input's own padding on top of its width */}
+          <span className="flex flex-1 items-center rounded-lg border border-edge bg-panel p-3 focus-within:outline-3 focus-within:outline-route">
+            <input
+              name="date"
+              type="date"
+              defaultValue={typed.date ?? today}
+              max={today}
+              required
+              className="w-full min-w-0 bg-transparent text-lg text-ink outline-none [color-scheme:dark]"
+            />
+          </span>
         </label>
       </div>
 

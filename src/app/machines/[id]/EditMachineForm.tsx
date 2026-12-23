@@ -67,7 +67,7 @@ export function EditMachineForm({ machine }: { machine: Machine }) {
       <label className="flex flex-col gap-1">
         <span className="font-bold">Target float</span>
         <span className="flex items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
-          <span className="pl-3 font-num text-2xl text-dim">$</span>
+          <span className="pl-3 text-lg text-dim">$</span>
           <input
             name="targetFloat"
             type="number"
@@ -76,7 +76,7 @@ export function EditMachineForm({ machine }: { machine: Machine }) {
             step={20}
             defaultValue={machine.targetFloat}
             required
-            className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+            className="w-full bg-transparent p-3 pl-1 text-lg text-ink outline-none"
           />
         </span>
       </label>

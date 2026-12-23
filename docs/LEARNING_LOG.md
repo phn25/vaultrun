@@ -943,3 +943,4 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - Chrome's phone view only changes the screen size. It is still Chrome, so iPhone-only bugs need a real iPhone.
 - Page titles, form buttons and money boxes now use the same font and size on every page except Home.
 - *Interview:* "A layout bug only showed on a real iPhone, so I measured the overflow, matched it to the padding, and fixed the cause."
+- A width limit inside another width limit only shows on some phones: `max-w-sm` (384px) left a gap on a 440px iPhone, but not on a 412px one. Now only the page itself sets the limit.

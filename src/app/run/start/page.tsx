@@ -8,7 +8,7 @@ export default function StartTodayPage() {
       <HomeLink />
       <h1 className="mt-2 text-2xl font-bold">Start today</h1>
 
-      <form action={startRun} className="mt-6 flex max-w-sm flex-col gap-4">
+      <form action={startRun} className="mt-6 flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Starting odometer</span>
           <input

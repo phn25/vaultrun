@@ -1,5 +1,5 @@
 import { db } from "./index";
-import { bankAccounts, cashMoves, dailyTransactions, expenses, machines, runs } from "./schema";
+import { bankAccounts, cashMoves, dailyTransactions, expenses, machines, repairNotes, runs } from "./schema";
 
 // The 14 fake machines (moved here from src/data/machines.ts)
 const fakeMachines: (typeof machines.$inferInsert)[] = [
@@ -71,6 +71,13 @@ function fakeExpenses() {
   return rows;
 }
 
+// A few fake repair notes. No embeddings here: pnpm notes:embed fills them in
+const fakeRepairNotes: (typeof repairNotes.$inferInsert)[] = [
+  { machineId: "m03", errorCode: "E101", problem: "Cash jam, and it came back an hour after I cleared it", fix: "A folded $20 was hiding behind the green handle. Took it out and fanned the notes before loading." },
+  { machineId: "m10", errorCode: "E310", problem: "Card reader refused every card", fix: "The cleaning card didn't help. Unplugged the reader cable and pushed it back in until it clicked." },
+  { machineId: "m06", problem: "Screen stays black but the fan is running", fix: "The screen's power plug was loose. Pushed it in and the screen came back." },
+];
+
 // Fake past runs: one every 3 days for 6 months, North and South taking turns.
 // Each run: withdraw at the main account, load every machine in the area that isn't offline, drive 25–60 miles.
 function fakeRuns() {
@@ -96,6 +103,7 @@ function fakeRuns() {
 async function main() {
   // Delete children first: a row that points at another table goes before it (foreign key)
   await db.delete(expenses); // points at machines
+  await db.delete(repairNotes); // points at machines
   await db.delete(cashMoves); // points at runs, machines and bank accounts
   await db.delete(runs); // also clears test runs typed on the demo
   await db.delete(dailyTransactions);
@@ -108,6 +116,9 @@ async function main() {
 
   await db.insert(machines).values(fakeMachines);
   console.log(`Seeded ${fakeMachines.length} machines`);
+
+  await db.insert(repairNotes).values(fakeRepairNotes);
+  console.log(`Seeded ${fakeRepairNotes.length} repair notes`);
 
   const transactions = fakeDailyTransactions();
   await db.insert(dailyTransactions).values(transactions);

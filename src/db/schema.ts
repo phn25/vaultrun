@@ -127,3 +127,18 @@ export const manualChunks = pgTable(
 );
 
 export type ManualChunk = typeof manualChunks.$inferSelect;
+
+// One row per fix Riley saved on a machine. Repair help searches these together with the manual pages
+export const repairNotes = pgTable("repair_notes", {
+  id: serial("id").primaryKey(),
+  machineId: text("machine_id")
+    .notNull()
+    .references(() => machines.id), // foreign key: every note belongs to a real machine
+  errorCode: text("error_code"), // "E101", in capitals; blank when the screen showed no code
+  problem: text("problem").notNull(), // what was wrong
+  fix: text("fix").notNull(), // what fixed it
+  embedding: vector("embedding", { dimensions: 1024 }), // its meaning; blank until Voyage answers (pnpm notes:embed fills gaps)
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type RepairNote = typeof repairNotes.$inferSelect;

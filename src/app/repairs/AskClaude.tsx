@@ -8,26 +8,26 @@ import { askRepairQuestion, type AskState } from "./actions";
 
 type Props = {
   question: string; // the question just searched
-  pageIds: number[]; // the pages it found, best first
+  sourceKeys: string[]; // the pages and notes it found, best first: "page-3", "note-5"
   askPasscode: boolean; // public demo: the AI needs the passcode
 };
 
 const nothingYet: AskState = { error: null, answer: null };
 
-// "Ask Claude" above the manual pages: a short answer, each step with the page it came from
-export function AskClaude({ question, pageIds, askPasscode }: Props) {
+// "Ask Claude" above the results: a short answer, each step with the page or note it came from
+export function AskClaude({ question, sourceKeys, askPasscode }: Props) {
   // pending = true from the tap until Claude answers (a few seconds)
   const [{ error, answer }, formAction, pending] = useActionState(askRepairQuestion, nothingYet);
 
   return (
     <section className="mt-6 rounded-xl border border-ink bg-panel p-3">
-      <h2 className="font-bold">Answer from the manuals</h2>
+      <h2 className="font-bold">Answer from the manuals and your fixes</h2>
 
       {/* Once Claude has answered, the button goes away: asking again would cost another call */}
       {!answer && (
         <form action={formAction} className="mt-2 flex flex-col gap-2">
           <input type="hidden" name="question" value={question} />
-          <input type="hidden" name="pageIds" value={pageIds.join(",")} />
+          <input type="hidden" name="sourceKeys" value={sourceKeys.join(",")} />
           {askPasscode && <PasscodeInput label="Demo passcode" compact />}
           <button
             type="submit"
@@ -48,7 +48,7 @@ export function AskClaude({ question, pageIds, askPasscode }: Props) {
       {/* Abstain: say so plainly, never fill the gap with a guess */}
       {answer && !answer.found && (
         <p className="mt-2">
-          <strong>Not in the manuals.</strong> The closest pages are below, but they don&apos;t answer this.
+          <strong>Not in the manuals or your fixes.</strong> The closest matches are below, but they don&apos;t answer this.
         </p>
       )}
 
@@ -58,14 +58,14 @@ export function AskClaude({ question, pageIds, askPasscode }: Props) {
             {answer.steps.map((step, i) => (
               <li key={i}>
                 {step.text}{" "}
-                {/* The citation: tap it to jump to that page further down */}
-                <a href={`#page-${step.chunkId}`} className="text-sm whitespace-nowrap text-dim underline">
-                  Page {step.page}
+                {/* The citation: tap it to jump to that page or note further down */}
+                <a href={`#${step.key}`} className="text-sm whitespace-nowrap text-dim underline">
+                  {step.cite}
                 </a>
               </li>
             ))}
           </ol>
-          <p className="mt-3 text-sm text-dim">Written by AI. Check the page before you open the machine.</p>
+          <p className="mt-3 text-sm text-dim">Written by AI. Check the source before you open the machine.</p>
         </>
       )}
     </section>

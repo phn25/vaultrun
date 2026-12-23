@@ -3,9 +3,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 import { aiIsOn } from "@/app/expenses/ai";
-import { getManualPages } from "@/lib/search-manuals";
+import { getRepairSources, MAX_SOURCES } from "@/lib/search-repairs";
 
-import { answerFromPages, type RepairAnswer } from "./ai";
+import { answerFromSources, type RepairAnswer } from "./ai";
 
 // What "Ask Claude" gets back: an error to show, or the answer (nothing is saved)
 export type AskState = {
@@ -16,11 +16,10 @@ export type AskState = {
 // Runs on the server when Riley taps "Ask Claude" on /repairs
 export async function askRepairQuestion(_previous: AskState, formData: FormData): Promise<AskState> {
   const question = String(formData.get("question") ?? "").trim();
-  const pageIds = String(formData.get("pageIds") ?? "") // "3,2,1" = the pages on the screen
+  const sourceKeys = String(formData.get("sourceKeys") ?? "") // "page-3,note-5" = what's on the screen
     .split(",")
-    .map(Number)
-    .filter((id) => Number.isInteger(id) && id > 0)
-    .slice(0, 3);
+    .filter((key) => /^(page|note)-[1-9]\d{0,8}$/.test(key)) // anything else is ignored
+    .slice(0, MAX_SOURCES);
   const problem = (error: string): AskState => ({ error, answer: null });
 
   // Public demo: every AI call costs money, so it needs the passcode (same one as receipts)
@@ -33,14 +32,14 @@ export async function askRepairQuestion(_previous: AskState, formData: FormData)
   if (question.length > 300) return problem("Question is too long (300 letters max).");
 
   try {
-    // R in RAG: the search already found these pages, so load them by id (Voyage allows few calls a minute).
-    // The browser sends only the ids. The text comes from our database, so nobody can slip in their own
-    const pages = pageIds.length > 0 ? await getManualPages(pageIds) : [];
-    if (pages.length === 0) return problem("Those pages are gone. Search again.");
+    // R in RAG: the search already found these pages and notes, so load them by key (Voyage allows few calls a minute).
+    // The browser sends only the keys. The text comes from our database, so nobody can slip in their own
+    const sources = await getRepairSources(sourceKeys);
+    if (sources.length === 0) return problem("Those results are gone. Search again.");
 
-    // G in RAG: Claude writes the answer from those pages
-    const answer = await answerFromPages(question, pages);
-    if (!answer) return problem("The AI's answer didn't pass our checks. Use the pages below.");
+    // G in RAG: Claude writes the answer from those sources
+    const answer = await answerFromSources(question, sources);
+    if (!answer) return problem("The AI's answer didn't pass our checks. Use the results below.");
     return { error: null, answer };
   } catch (error) {
     console.error(error); // the full details go to the server log (terminal or Vercel Logs)
@@ -50,6 +49,6 @@ export async function askRepairQuestion(_previous: AskState, formData: FormData)
     if (error instanceof Anthropic.RateLimitError) {
       return problem("Too many AI tries right now. Wait a minute and try again.");
     }
-    return problem("Couldn't get an answer. Try again, or use the pages below.");
+    return problem("Couldn't get an answer. Try again, or use the results below.");
   }
 }

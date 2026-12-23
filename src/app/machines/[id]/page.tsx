@@ -1,14 +1,15 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
-import { dailyTransactions, machines } from "@/db/schema";
+import { dailyTransactions, machines, repairNotes } from "@/db/schema";
 
 import { lastLoads, lastLoadText } from "../last-load";
 import { EditMachineForm } from "./EditMachineForm";
+import { FixForm } from "./FixForm";
 import { WithdrawalsChart } from "./WithdrawalsChart";
 
 export default async function MachineDetailPage({
@@ -40,6 +41,20 @@ export default async function MachineDetailPage({
     .from(dailyTransactions)
     .where(eq(dailyTransactions.machineId, id))
     .orderBy(dailyTransactions.date);
+
+  // This machine's saved fixes, newest first (never the embedding: 1,024 numbers nobody looks at)
+  const fixes = await db
+    .select({
+      id: repairNotes.id,
+      errorCode: repairNotes.errorCode,
+      problem: repairNotes.problem,
+      fix: repairNotes.fix,
+      createdAt: repairNotes.createdAt,
+    })
+    .from(repairNotes)
+    .where(eq(repairNotes.machineId, id))
+    .orderBy(desc(repairNotes.createdAt))
+    .limit(10);
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
@@ -77,6 +92,31 @@ export default async function MachineDetailPage({
 
         <WithdrawalsChart days={days} />
       </div>
+
+      {/* Fixes: what went wrong here before and what solved it. Hidden while editing the machine */}
+      {!editing && (
+        <section className="mt-8 gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+          <div>
+            <h2 className="text-xl font-bold">Fixes</h2>
+            {fixes.length === 0 && <p className="mt-2 text-dim">No fixes saved for this machine yet.</p>}
+            <ul className="mt-2 flex flex-col gap-3">
+              {fixes.map((note) => (
+                <li key={note.id} className="rounded-lg border border-edge bg-panel p-3">
+                  <p className="font-bold break-words">
+                    {note.errorCode && `${note.errorCode}: `}
+                    {note.problem}
+                  </p>
+                  <p className="mt-1 break-words whitespace-pre-line">{note.fix}</p>
+                  <p className="mt-1 text-sm text-dim">
+                    {note.createdAt.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "America/New_York" })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <FixForm machineId={machine.id} askPasscode={Boolean(process.env.DEMO_PASSCODE)} />
+        </section>
+      )}
     </main>
   );
 }

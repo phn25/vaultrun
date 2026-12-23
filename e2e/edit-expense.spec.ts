@@ -9,12 +9,14 @@ test("edit a saved expense with a reason", async ({ page }) => {
   await page.goto("/expenses");
   await page.getByLabel("Paid to").fill(vendor);
   await page.getByLabel("Amount").fill("34.99");
-  await page.getByText("Parts", { exact: true }).click();
+  await page.locator("fieldset").getByText("Parts").click();
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText(`Saved: ${vendor}`);
 
   // Our row in the list (filter = only the list item with our vendor in it)
   const row = page.getByRole("listitem").filter({ hasText: vendor });
+  await page.getByText("Latest expenses").click(); // open the list
+  await row.getByText(vendor).click(); // open our row
   await row.getByRole("link", { name: "Edit" }).click();
 
   // Same page, now in edit mode, filled in from the database
@@ -35,7 +37,7 @@ test("edit a saved expense with a reason", async ({ page }) => {
   // Back to the normal page; the row shows the new amount and the reason
   await expect(page).toHaveURL(/\/expenses$/);
   await expect(page.getByRole("heading", { name: "Expenses", exact: true })).toBeVisible();
-  await expect(row).toContainText("$43.99");
+  await expect(row).toContainText("$43.99"); // the list is still open, the way she left it
   await expect(row).toContainText("Typo: it was $43.99");
   await expect(row).toContainText("Edited");
 });

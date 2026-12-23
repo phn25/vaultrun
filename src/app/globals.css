@@ -92,3 +92,19 @@ html {
   color-scheme: dark;
   background: var(--page);
 }
+
+/* Dropdowns: hide the browser's arrow (it sticks to the edge) and draw our own,
+   in line with the arrows on the folds. The color is --dim written out: an image can't read a token */
+select {
+  appearance: none;
+  padding-inline: 1rem 2.5rem; /* left and right: long names stop before the arrow */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2398a6a0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") var(--panel) right 0.8rem center / 0.75rem no-repeat;
+}
+
+/* Nothing picked yet ("No machine" has an empty value): gray, like the hint text in an empty box */
+select:has(option[value=""]:checked) {
+  color: var(--dim);
+}
+select :is(option, optgroup) {
+  color: var(--ink); /* the opened list stays easy to read */
+}

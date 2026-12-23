@@ -3,6 +3,8 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { ExpandAll } from "@/components/ExpandAll";
+import { Fold } from "@/components/Fold";
 import { HomeLink } from "@/components/HomeLink";
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, machines, type ExpenseCategory } from "@/db/schema";
@@ -19,6 +21,10 @@ const categoryNames: Record<ExpenseCategory, string> = {
   supplies: "Supplies",
   fuel: "Fuel",
 };
+
+// The Edit and Receipt buttons inside an opened row
+const smallButton =
+  "rounded-lg border border-edge bg-page px-4 py-3 font-bold active:bg-edge focus-visible:outline-3 focus-visible:outline-route";
 
 // "2026-12-03" → "Dec 3"
 function shortDate(isoDate: string) {
@@ -89,12 +95,15 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const askPasscode = Boolean(process.env.DEMO_PASSCODE);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page px-4 pt-5 pb-10 text-ink sm:px-8">
-      <div className="mx-auto w-full max-w-sm lg:max-w-none">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
+      <div className="mx-auto w-full max-w-md lg:max-w-none">
         <HomeLink />
-        <h1 className="mt-3 font-num text-4xl font-bold">{editing ? "Edit expense" : "Expenses"}</h1>
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <h1 className="font-num text-4xl font-bold">{editing ? "Edit expense" : "Expenses"}</h1>
+          {!editing && <ExpandAll />}
+        </div>
 
-        {/* Phone: one column. Laptop (lg): form left, this month + latest right */}
+        {/* Phone: one column. Laptop (lg): form left, latest right */}
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
           {/* key: a different expense = a fresh form, filled with ITS values */}
           {editing ? (
@@ -103,55 +112,64 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             <ExpenseForm today={today} askPasscode={askPasscode} categories={categories} areas={areas} />
           )}
 
-          <section className="lg:mt-5">
-            <div className="mt-8 rounded-xl border border-edge bg-panel px-3 py-2 lg:mt-0">
-              <p className="font-num text-3xl font-bold tabular-nums">{dollars(spentThisMonth)}</p>
-              <p className="text-sm text-dim">Spent in {monthName}</p>
-            </div>
-
-            <h2 className="mt-6 font-num text-2xl font-bold">Latest expenses</h2>
-            {latest.length === 0 ? (
-              <p className="mt-2 text-dim">No expenses yet. Your latest ones show here.</p>
-            ) : (
-              <ul className="mt-2 overflow-hidden rounded-xl border border-edge bg-panel">
+          {/* The 10 latest, folded: tap the title for the list, then a row for its details */}
+          <section className="mt-3 lg:mt-4">
+            {/* This month's total, right above the list it adds up */}
+            <p className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-edge bg-panel px-4 py-3">
+              <span className="font-bold">Spent in {monthName}</span>
+              <span className="font-num text-3xl font-bold tabular-nums">{dollars(spentThisMonth)}</span>
+            </p>
+            <Fold
+              title={
+                <span className="font-bold">
+                  Latest expenses <span className="font-normal text-dim">({latest.length})</span>
+                </span>
+              }
+            >
+              {latest.length === 0 && <p className="px-4 pb-4 text-dim">No expenses yet. Your latest ones show here.</p>}
+              <ul>
                 {latest.map((expense) => (
-                  <li key={expense.id} className="border-t border-edge px-4 py-3 first:border-t-0">
-                    <p className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate font-bold">{expense.vendor}</span>
-                      <span className="font-num text-xl font-semibold tabular-nums">{dollars(expense.amountCents)}</span>
-                    </p>
-                    <p className="truncate text-sm text-dim">
-                      {[categoryNames[expense.category], shortDate(expense.date), expense.machineName, expense.note]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    {/* Edited before? Show when and why, so a changed number never looks like a mystery */}
-                    {expense.editedAt && (
-                      <p className="truncate text-sm text-dim">
-                        Edited {expense.editedAt.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" })}:{" "}
-                        {expense.editNote}
-                      </p>
-                    )}
-                    <NextLink href={`/expenses?edit=${expense.id}`} className="mr-4 text-sm text-ink underline">
-                      Edit
-                    </NextLink>
-                    {/* A plain link, not NextLink: it opens a file, not a page */}
-                    {expense.receiptPath && (
-                      <>
-                        <a
-                          href={`/expenses/receipt/${expense.id}`}
-                          target="_blank"
-                          className="text-sm text-ink underline"
-                        >
-                          Receipt
-                        </a>
-                        <ReadWithAi expenseId={expense.id} askPasscode={askPasscode} />
-                      </>
-                    )}
+                  <li key={expense.id} className="border-t border-edge">
+                    <Fold
+                      boxed={false}
+                      title={
+                        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                          <span className="truncate font-bold">{expense.vendor}</span>
+                          <span className="shrink-0 text-sm text-dim">{shortDate(expense.date)}</span>
+                          <span className="ml-auto shrink-0 font-num text-lg font-semibold tabular-nums">
+                            {dollars(expense.amountCents)}
+                          </span>
+                        </span>
+                      }
+                    >
+                      <div className="px-4 pb-4 text-sm">
+                        <p>{[categoryNames[expense.category], expense.machineName].filter(Boolean).join(", ")}</p>
+                        {expense.note && <p className="break-words text-dim">{expense.note}</p>}
+                        {/* Edited before? Show when and why, so a changed number never looks like a mystery */}
+                        {expense.editedAt && (
+                          <p className="break-words text-dim">
+                            Edited {expense.editedAt.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" })}:{" "}
+                            {expense.editNote}
+                          </p>
+                        )}
+                        <div className="mt-3 flex gap-3">
+                          <NextLink href={`/expenses?edit=${expense.id}`} className={smallButton}>
+                            Edit
+                          </NextLink>
+                          {/* A plain link, not NextLink: it opens a file, not a page */}
+                          {expense.receiptPath && (
+                            <a href={`/expenses/receipt/${expense.id}`} target="_blank" className={smallButton}>
+                              Receipt
+                            </a>
+                          )}
+                        </div>
+                        {expense.receiptPath && <ReadWithAi expenseId={expense.id} askPasscode={askPasscode} />}
+                      </div>
+                    </Fold>
                   </li>
                 ))}
               </ul>
-            )}
+            </Fold>
           </section>
         </div>
       </div>

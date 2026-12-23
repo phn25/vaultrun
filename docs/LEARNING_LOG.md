@@ -923,3 +923,15 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - The house button is one shared component, `src/components/HomeLink.tsx`, used by 8 pages, so changing the icon later is a one-file edit. An icon has no words, so `aria-label="Home"` gives screen readers (and the browser tests) a name for it.
 - The home screen had four copies of the same box. Now it's one component, `src/components/HomeRow.tsx`, used four times with different props (link, icon, title, label). Same look everywhere, and a change happens in one place.
 - *Interview:* "The answer comes first and each citation expands in place, so the screen stays simple but every step can still be checked."
+
+### Shorter phone screens (same day, evening)
+- **Progressive disclosure:** show what's needed most, and open the rest on tap. Five pages went from 2 to 2.5 phone screens down to about 1 (Home: 1.4, because problem machines always show).
+- **`<details>` and `<summary>`:** the browser's own open/close box. No `useState`, no JavaScript, and it works with the keyboard. One small component, `src/components/Fold.tsx`, wraps it, and all five pages reuse it.
+- **URL state:** the picked month on Money lives in the address (`/money?month=2026-10`), not in React's memory. Refresh, Back and shared links all land on the same month. The bars are plain links.
+- A box inside a closed `<details>` is still part of its form, so a folded note is sent with the expense.
+- Status words and colors moved to one file, `src/components/machine-status.ts`, so Home, the list and the machine page can't disagree.
+- **Expand all** is one client component, `src/components/ExpandAll.tsx`. Every fold carries a `data-fold` mark, and the button opens the marked ones on its own page (`closest("main")`), so adding it to a page is one line. Icon only on a phone, icon and words on a computer; `sr-only` keeps the words for screen readers.
+- Two columns line up when they share a grid: headings in row 1, boxes in row 2.
+- A flaky test (passes most times, fails sometimes) had a real cause: it moved the slider before React was listening, then kept setting the same value, which counts as no change. Now it moves away first, so every retry is a real change.
+- Tests had to change with the screens: Playwright's `getByRole` skips hidden things, so a test opens a fold first, like a person would.
+- *Interview:* "I used progressive disclosure to cut five mobile pages to about one screen each, with native `<details>` so it needed no client-side JavaScript."

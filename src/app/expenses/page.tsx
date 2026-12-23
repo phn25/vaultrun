@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { HomeLink } from "@/components/HomeLink";
 import { db } from "@/db";
 import { expenseCategoryEnum, expenses, machines, type ExpenseCategory } from "@/db/schema";
 
@@ -90,9 +91,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page px-4 pt-5 pb-10 text-ink sm:px-8">
       <div className="mx-auto w-full max-w-sm lg:max-w-none">
-        <NextLink href="/" className="text-dim underline">
-          ← Home
-        </NextLink>
+        <HomeLink />
         <h1 className="mt-3 font-num text-4xl font-bold">{editing ? "Edit expense" : "Expenses"}</h1>
 
         {/* Phone: one column. Laptop (lg): form left, this month + latest right */}

@@ -19,7 +19,7 @@ test("start a run, then cancel it", async ({ page }) => {
   await expect(page).toHaveURL(/\/run\/\d+$/);
   await expect(page.getByText("Starting odometer: 12345")).toBeVisible();
   await expect(page.getByText("In the bag").locator("..")).toContainText("$3,000");
-  await expect(page.getByRole("link", { name: "← Home" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("href", "/");
 
   // 3. Clean up: cancel the run, so the next test run starts fresh
   await page.getByText("Started this run by mistake?").click();
@@ -31,6 +31,6 @@ test("start a run, then cancel it", async ({ page }) => {
 // Start today has a way back home (Phuong, Dec 6)
 test("Start today links back home", async ({ page }) => {
   await page.goto("/run/start");
-  await page.getByRole("link", { name: "← Home" }).click();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 });

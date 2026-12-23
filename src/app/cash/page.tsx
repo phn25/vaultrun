@@ -1,8 +1,8 @@
 import { desc, eq, isNull, or } from "drizzle-orm";
-import NextLink from "next/link";
 import { connection } from "next/server";
 
 import { cashAtHome } from "@/app/run/bag";
+import { HomeLink } from "@/components/HomeLink";
 import { db } from "@/db";
 import { bankAccounts, cashMoves } from "@/db/schema";
 
@@ -35,9 +35,7 @@ export default async function CashPage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-page p-4 text-ink sm:p-8">
-      <NextLink href="/" className="text-sm text-dim underline">
-        ← Home
-      </NextLink>
+      <HomeLink />
       <h1 className="mt-2 text-2xl font-bold">Cash at home</h1>
       <p className="text-3xl font-bold">${atHome.toLocaleString("en-US")}</p>
 

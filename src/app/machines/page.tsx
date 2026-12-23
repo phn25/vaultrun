@@ -1,6 +1,6 @@
-import NextLink from "next/link";
 import { connection } from "next/server";
 
+import { HomeLink } from "@/components/HomeLink";
 import { MachineCard } from "@/components/MachineCard";
 import { db } from "@/db";
 import { machines } from "@/db/schema";
@@ -14,9 +14,7 @@ export default async function MachinesPage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
-      <NextLink href="/" className="text-sm text-dim hover:underline">
-        ← Home
-      </NextLink>
+      <HomeLink />
       <h1 className="mt-2 text-2xl font-bold">Machines</h1>
       <p className="mt-1 text-sm text-dim">{rows.length} machines</p>
 

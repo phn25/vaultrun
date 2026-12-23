@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { connection } from "next/server";
 
 import { dollars } from "@/app/expenses/money";
+import { HomeLink } from "@/components/HomeLink";
 import { db } from "@/db";
 import { dailyTransactions, expenses, machines, runs } from "@/db/schema";
 
@@ -69,9 +70,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
-      <NextLink href="/" className="text-sm text-dim hover:underline">
-        ← Home
-      </NextLink>
+      <HomeLink />
       <h1 className="mt-2 text-2xl font-bold">Money</h1>
       <p className="mt-1 text-sm text-dim">Revenue = ATM surcharge fees from the processor reports. Profit = revenue − expenses.</p>
 

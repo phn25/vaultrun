@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { dollars } from "@/app/expenses/money";
 import { cashAtHome } from "@/app/run/bag";
+import { HomeRow } from "@/components/HomeRow";
 import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
 import { cashMoves, expenses, machines, runs, type Machine, type MachineStatus } from "@/db/schema";
@@ -92,49 +93,10 @@ export default async function Home() {
           <Stat value={countOf("offline")} label="Offline" color="text-bad" divider />
         </div>
 
-        <NextLink
-          href="/cash"
-          className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
-        >
-          <span>
-            <span className="block font-num text-2xl font-bold">${atHome.toLocaleString()}</span>
-            <span className="text-sm text-dim">Cash at home</span>
-          </span>
-          <span className="text-dim">Move cash →</span>
-        </NextLink>
-
-        <NextLink
-          href="/expenses"
-          className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
-        >
-          <span>
-            <span className="block font-num text-2xl font-bold">{dollars(spentCents)}</span>
-            <span className="text-sm text-dim">Expenses this month</span>
-          </span>
-          <span className="text-dim">Log expense →</span>
-        </NextLink>
-
-        <NextLink
-          href="/money"
-          className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
-        >
-          <span>
-            <span className="block font-num text-2xl font-bold">Money</span>
-            <span className="text-sm text-dim">Revenue, profit and miles by month</span>
-          </span>
-          <span className="text-dim">See money →</span>
-        </NextLink>
-
-        <NextLink
-          href="/repairs"
-          className="mt-3 flex items-center justify-between rounded-xl border border-edge bg-panel px-3 py-2 active:bg-edge focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-route"
-        >
-          <span>
-            <span className="block font-num text-2xl font-bold">Repair help</span>
-            <span className="text-sm text-dim">Search the manuals by error code or problem</span>
-          </span>
-          <span className="text-dim">Search →</span>
-        </NextLink>
+        <HomeRow href="/cash" icon="swap" title={`$${atHome.toLocaleString()}`} label="Cash at home" />
+        <HomeRow href="/expenses" icon="receipt" title={dollars(spentCents)} label="Expenses this month" />
+        <HomeRow href="/money" icon="chart" title="Money" label="Revenue, profit and miles by month" />
+        <HomeRow href="/repairs" icon="search" title="Repair help" label="Search the manuals and your saved fixes" />
       </header>
 
       <section className="px-4 pt-5">

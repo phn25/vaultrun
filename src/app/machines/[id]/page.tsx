@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { HomeLink, MachinesLink } from "@/components/HomeLink";
 import { statusLabels } from "@/components/MachineCard";
 import { db } from "@/db";
 import { dailyTransactions, machines, repairNotes } from "@/db/schema";
@@ -58,9 +59,10 @@ export default async function MachineDetailPage({
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
-      <NextLink href="/machines" className="text-sm text-dim hover:underline">
-        ← All machines
-      </NextLink>
+      <nav className="flex gap-3">
+        <HomeLink />
+        <MachinesLink />
+      </nav>
       <div className="mt-2 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{editing ? `Edit ${machine.name}` : machine.name}</h1>
         {!editing && (

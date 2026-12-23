@@ -49,7 +49,7 @@ export function EditExpenseForm({ today, expense, categories, areas }: Props) {
       <label className="flex flex-col gap-1">
         <span className="font-bold">Amount</span>
         <span className="flex items-center rounded-lg border border-edge bg-panel focus-within:outline-3 focus-within:outline-route">
-          <span className="pl-3 font-num text-2xl text-dim">$</span>
+          <span className="pl-3 text-lg text-dim">$</span>
           <input
             name="amount"
             type="text"
@@ -58,7 +58,7 @@ export function EditExpenseForm({ today, expense, categories, areas }: Props) {
             title="Dollars and cents, like 34.99"
             defaultValue={value("amount")}
             required
-            className="w-full bg-transparent p-3 pl-1 font-num text-2xl text-ink outline-none"
+            className="w-full bg-transparent p-3 pl-1 text-lg text-ink outline-none"
           />
         </span>
       </label>

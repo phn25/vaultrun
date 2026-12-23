@@ -99,7 +99,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       <div className="mx-auto w-full max-w-md lg:max-w-none">
         <HomeLink />
         <div className="mt-2 flex items-end justify-between gap-3">
-          <h1 className="font-num text-4xl font-bold">{editing ? "Edit expense" : "Expenses"}</h1>
+          <h1 className="text-2xl font-bold">{editing ? "Edit expense" : "Expenses"}</h1>
           {!editing && <ExpandAll />}
         </div>
 
@@ -117,7 +117,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             {/* This month's total, right above the list it adds up */}
             <p className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-edge bg-panel px-4 py-3">
               <span className="font-bold">Spent in {monthName}</span>
-              <span className="font-num text-3xl font-bold tabular-nums">{dollars(spentThisMonth)}</span>
+              <span className="font-num text-2xl font-bold tabular-nums">{dollars(spentThisMonth)}</span>
             </p>
             <Fold
               title={

@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { connection } from "next/server";
 
 import { dollars } from "@/app/expenses/money";
+import { ExpandAll } from "@/components/ExpandAll";
 import { Fold } from "@/components/Fold";
 import { HomeLink } from "@/components/HomeLink";
 import { db } from "@/db";
@@ -79,11 +80,16 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl bg-page p-4 text-ink sm:p-8">
       <HomeLink />
-      <h1 className="mt-2 text-2xl font-bold">Money</h1>
-      <p className="mt-1 text-sm text-dim">
-        <span className="block">Revenue = ATM surcharge fees.</span>
-        <span className="block">Profit = revenue − expenses.</span>
-      </p>
+      <div className="mt-2 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Money</h1>
+          <p className="mt-1 text-sm text-dim">
+            <span className="block">Revenue = ATM surcharge fees.</span>
+            <span className="block">Profit = revenue − expenses.</span>
+          </p>
+        </div>
+        <ExpandAll />
+      </div>
 
       {/* Phone: one column. Laptop (lg): the month left, the bars right */}
       <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-6">

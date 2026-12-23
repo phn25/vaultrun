@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { dollars } from "@/app/expenses/money";
 import { cashAtHome } from "@/app/run/bag";
+import { ExpandAll } from "@/components/ExpandAll";
 import { Fold } from "@/components/Fold";
 import { HomeRow } from "@/components/HomeRow";
 import { dotColors, statusLabels } from "@/components/machine-status";
@@ -69,13 +70,16 @@ export default async function Home() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page pb-28 text-ink sm:px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-      {/* Laptop (lg): numbers and boxes left, machines right */}
-      <header className="border-b border-edge px-4 pt-5 pb-4 lg:border-b-0">
+    <main className="mx-auto min-h-screen w-full max-w-5xl bg-page pb-28 text-ink sm:px-4 lg:grid lg:grid-cols-2 lg:content-start lg:items-start lg:gap-x-8">
+      {/* Phone: these four parts sit under each other. Laptop (lg): a grid of 2 rows × 2 columns.
+          Row 1 = the two headings, row 2 = the boxes, so the boxes on both sides start at the same height */}
+      <header className="px-4 pt-5">
         <p className="font-wordmark text-2xl">VaultRun</p>
         <h1 className="mt-4 font-num text-4xl font-bold">{greeting}</h1>
         <p className="text-dim">{prettyDate}</p>
+      </header>
 
+      <div className="border-b border-edge px-4 pb-4 lg:row-start-2 lg:border-b-0">
         <div className="mt-4 grid grid-cols-2 rounded-xl border border-edge bg-panel">
           <Stat value={`${milesToday.toLocaleString()} mi`} label="Driven today" />
           <Stat value={`${milesThisYear.toLocaleString()} mi`} label={`Driven in ${today.slice(0, 4)}, for taxes`} divider />
@@ -91,16 +95,22 @@ export default async function Home() {
         <HomeRow href="/expenses" icon="receipt" title={dollars(spentCents)} label="Expenses this month" />
         <HomeRow href="/money" icon="chart" title="Money" label="Revenue, profit and miles by month" />
         <HomeRow href="/repairs" icon="search" title="Repair help" label="Search the manuals and your saved fixes" />
-      </header>
+      </div>
 
-      <section className="px-4 pt-5">
-        <h2 className="font-num text-3xl font-bold">Your machines</h2>
-        <p className="text-dim">Tap a machine for its details.</p>
+      {/* self-end: sits at the bottom of row 1, level with the date on the left */}
+      <div className="flex items-end justify-between gap-4 px-4 pt-5 lg:col-start-2 lg:row-start-1 lg:self-end">
+        <div>
+          <h2 className="font-num text-3xl font-bold">Your machines</h2>
+          <p className="text-dim">Tap a machine for its details.</p>
+        </div>
+        <ExpandAll />
+      </div>
 
+      <div className="px-4 lg:col-start-2 lg:row-start-2">
         {[...byArea].map(([area, list]) => (
           <AreaBox key={area} area={area} list={list} />
         ))}
-      </section>
+      </div>
 
       {/* Main button stays at the bottom of the screen, easy to reach with a thumb */}
       <div className="fixed inset-x-0 bottom-0 bg-linear-to-t from-page from-60% to-transparent px-4 pt-6 pb-4">

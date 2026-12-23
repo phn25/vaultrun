@@ -3,9 +3,10 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { ExpandAll } from "@/components/ExpandAll";
 import { Fold } from "@/components/Fold";
 import { HomeLink, MachinesLink } from "@/components/HomeLink";
-import { statusLabels } from "@/components/MachineCard";
+import { statusLabels } from "@/components/machine-status";
 import { db } from "@/db";
 import { dailyTransactions, machines, repairNotes } from "@/db/schema";
 
@@ -67,12 +68,15 @@ export default async function MachineDetailPage({
       <div className="mt-2 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{editing ? `Edit ${machine.name}` : machine.name}</h1>
         {!editing && (
-          <NextLink
-            href={`/machines/${machine.id}?edit=1`}
-            className="rounded-lg border border-edge bg-panel px-4 py-2 font-bold hover:bg-edge focus-visible:outline-3 focus-visible:outline-route"
-          >
-            Edit
-          </NextLink>
+          <div className="flex gap-3">
+            <ExpandAll />
+            <NextLink
+              href={`/machines/${machine.id}?edit=1`}
+              className="rounded-lg border border-edge bg-panel px-4 py-2 font-bold hover:bg-edge focus-visible:outline-3 focus-visible:outline-route"
+            >
+              Edit
+            </NextLink>
+          </div>
         )}
       </div>
 

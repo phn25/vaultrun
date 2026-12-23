@@ -887,3 +887,31 @@ What I learned building VaultRun, one entry per step. Each entry: what we did, w
 - **Abstain** = say "Not in the manuals" on purpose instead of guessing. `found: false` is part of the form, so "I don't know" is a normal answer, not an error.
 - Tested with a question the manual doesn't cover ("how do I change the wifi password").
 - *Interview:* "I gave the model an explicit way to say it doesn't know, because a wrong repair step costs more than no answer."
+
+---
+
+## 2026-12-23 · Sprint 5 Session 5: Repair notes, searched together with the manuals
+
+### Graceful degradation
+- **Graceful degradation** = when one part breaks, the app does a bit less instead of failing completely.
+- Saving a fix has two parts: the database (must work) and the embedding from Voyage (an outside service that can be down or rate limited). So the note is saved **first** and embedded **after** (`saveRepairNote` in `src/app/machines/[id]/actions.ts`).
+- If Voyage fails, the note stays and its `embedding` is empty. Search can still find it by its exact error code, just not by meaning.
+- *Interview:* "The note is saved before the embedding call, so an outage at the AI provider never loses the user's data."
+
+### Backfill
+- **Backfill** = going back to fill in data that older rows are missing.
+- `pnpm notes:embed` finds notes with an empty embedding and sends them to Voyage in one batch. It's safe to run again: the first run filled in 3 notes, the second 0.
+- *Interview:* "I wrote a backfill script that's safe to re-run, so rows that missed their embedding catch up later."
+
+### One search over two tables
+- Notes and manual pages stay in separate tables because they have different fields: a page has a page number, a note belongs to a machine (foreign key).
+- What gets embedded is the whole note as one text: error code + problem + fix. So a question about the symptom or about the fix can find it.
+- One question = one Voyage call. The same 1,024 numbers are compared with both tables. That's fair because the same model made all of them.
+- Each source has a limit (3 pages, 2 notes), so many notes about one error can't push out the manual page.
+- "the display is dark" finds the note "Screen stays black but the fan is running" with no words in common.
+- *Interview:* "I search two sources with one query embedding, merge the results with RRF, and cap each source so neither crowds out the other."
+
+### Sources aren't equally reliable
+- A manual page is official. A note is what worked once, on one machine. The prompt tells Claude to word a note as something to check, and to follow the manual if they disagree.
+- Limit found while testing: a page that says "see page 1" doesn't bring page 1 along, so a safety step written only there can be missing from the answer. A good case for the evals in Sprint 6.
+- *Interview:* "My assistant cites two kinds of sources, and the prompt ranks the official manual above personal notes."

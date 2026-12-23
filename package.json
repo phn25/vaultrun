@@ -12,6 +12,7 @@
     "db:seed": "node --env-file=.env.local --import tsx src/db/seed.ts",
     "manuals:load": "node --env-file=.env.local --import tsx src/db/load-manuals.ts",
     "manuals:search": "node --env-file=.env.local --import tsx src/db/search-manuals.ts",
+    "notes:embed": "node --env-file=.env.local --import tsx src/db/embed-notes.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
